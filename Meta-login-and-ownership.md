@@ -43,7 +43,7 @@ The login runs on Meta's own page and ends at the redirect URI. The phone then e
 
 ### Token kinds
 
-The phone uses four credentials. The table gives their names, sources and uses.
+The phone uses five credentials. The table gives their names, sources and uses.
 
 | Name | Source | Used for |
 |---|---|---|
@@ -51,6 +51,9 @@ The phone uses four credentials. The table gives their names, sources and uses.
 | ARAe | `access_token` of the AR login | Field `user_access_token` on the hardware calls, with `user_token_universe` set to `ar` |
 | AR app token | A fixed app token, shown here as `<AR app token>` | Field `access_token` on the AR login |
 | HW app token | A fixed app token, shown here as `<HW app token>` | Field `access_token` on the hardware calls |
+| FRL app token | A fixed app token, shown here as `<FRL app token>` | The `Authorization: OAuth` header on the native login queries to `meta.graph.meta.com/graphql` |
+
+The three app tokens are the Meta AI app's own client tokens, and Visor does not ship them. To build Visor from source, extract them from the official Meta AI app. They are the strings that start with `HW|`, `AR|` and `FRL|`. They go in `local.properties` as `VISOR_META_HW_TOKEN`, `VISOR_META_AR_TOKEN` and `VISOR_META_FRL_TOKEN` (see the [README](https://github.com/macedonga/visor#build-from-source)).
 
 The AR login is `ar.graph.meta.com/login`. The phone sends the AR app token and the FRLA. It also sends two new random UUIDs as `logging_session_id` and `device_id`, `format` set to `json`, and the flags `generate_session_cookies` and `generate_analytics_claim` set to `1`. The response `access_token` is the ARAe. A response with an `error` field is a failure, and its message gives the cause.
 
