@@ -1,4 +1,4 @@
-The live stream sends the glasses' camera video and audio to the phone over the Wi-Fi Direct session. The phone asks for it on service 28 and service 51350. This page covers the start order, the messages, the frame and audio formats, the health events and the stop reasons.
+The live stream sends the glasses' camera video and audio to the phone over a Wi-Fi session: on the phone's Wi-Fi Direct group or on the glasses' own network. The phone asks for it on service 28 and service 51350. This page covers the start order, the messages, the frame and audio formats, frame timing, changes during a stream, the health events and the stop reasons.
 
 ## Start order
 
@@ -17,12 +17,12 @@ Each request that expects an answer carries a nonce. The answer echoes it.
 | Message | Fields the phone sends | Answer |
 |---|---|---|
 | svc28 type 2000 StartApp | 1 app id | svc28 type 2001, 1 error code |
-| svc51350 type 27 SessionSettings | 3 timers (1 doff timer, 2 inactivity timer, in seconds), 4 application type, 5 overrides | None |
+| svc51350 type 27 SessionSettings | See [SessionSettings](#sessionsettings) | None |
 | svc51350 type 5 ConfigureVideoStreamRequest | 1 nonce, 2 VideoConfig, 3 enabled | Type 6, nonce and error |
 | svc51350 type 3 ConfigureAudioStreamRequest | 1 nonce, 2 AudioConfig, 3 enabled | Type 4, nonce and error |
 | svc51350 type 7 ControlStreamRequest | 1 nonce, 2 action (1 START, 2 STOP) | Type 8, nonce and error |
 
-Overrides (field 5) hold 1 bypass DON check, 2 media batching interval in ms, 3 allow frame capture and 4 allow OCR streaming. The Live stream sends application type 3.
+App ids for StartApp: 3 Livestream, 4 video calling, 27 streaming SDK, 28 MMAI Live (Live AI), 40 WARP livestream.
 
 Error codes in answers: 0 success, 1 internal error, 2 invalid parameter, 3 unsupported parameter, 4 glasses not worn, 5 busy. Service 28 start answers: 1 started, 12 already running, 5 unsupported app, 6 not enough battery, 7 thermal throttling, 9 start failed, 13 not enough priority, 15 denied by peak power.
 
@@ -55,6 +55,22 @@ sequenceDiagram
 
 The diagram shows one frame loop. The glasses send frames continuously until the phone sends STOP or the glasses stop the stream on their own.
 
+## SessionSettings
+
+| Field | Content |
+|---|---|
+| 1 | Connectivity settings |
+| 2 | ABR settings |
+| 3 | Timers: 1 doff timer, 2 inactivity timer, in seconds |
+| 4 | Application type: 0 unknown, 1 Facebook, 2 Instagram, 3 FAIR demo, 4 MMAI Live |
+| 5 | Overrides: 1 bypass DON check, 2 media batching interval in ms, 3 allow frame capture, 4 allow OCR streaming |
+| 6 | Application name |
+| 7 | Supported versions |
+
+ABR settings hold 1 enable glasses ABR, then 2 monitor interval, 3 scale-down interval, 4 scale-up interval, 5 queue low threshold, 6 queue high threshold, 7 queue growth margin and 8 max send queue size.
+
+The phone sends fields 3, 4 and 5. The Live stream sends application type 3. Live AI sends 4.
+
 ## Stream messages
 
 Service 51350 is media streaming control. See [Service-catalogue](Service-catalogue).
@@ -72,9 +88,10 @@ Service 51350 is media streaming control. See [Service-catalogue](Service-catalo
 | 12 | VIDEO_CAST_BUFFER_END | glasses | Last video chunk, carries data |
 | 13 | ControlStreamStopped | glasses | Field 2 holds the reason |
 | 21 | SystemHealthEvent | glasses | Status, type and level |
-| 22 | SupportedConfigurationUpdateRequest | glasses | Field 2 holds the highest quality the glasses offer now |
+| 22 | SupportedConfigurationUpdateRequest | glasses | Field 2 holds the highest quality the glasses offer now: 0 LOW, 1 MEDIUM, 2 HIGH |
 | 23 | UserEventNotification | phone | Field 2 set to 4 asks for a photo while streaming |
-| 27 | SessionSettings | phone | See [Start order](#start-order) |
+| 25 | StreamTelemetryEvent | glasses | What the glasses applied, and how the stream runs. See [Telemetry](#telemetry) |
+| 27 | SessionSettings | phone | See [SessionSettings](#sessionsettings) |
 | 34, 35 | PHOTO_CAST_BUFFER, _END | glasses | HEIC chunks of a photo |
 | 36 | METADATA_CAST_BUFFER | glasses | Carries OCR only |
 
@@ -89,9 +106,25 @@ The video is HEVC (mime `video/hevc`). Video comes as chunks of type 10. The las
 
 A frame is a keyframe when it has a NAL unit of type 16 to 21. Parameter sets (VPS 32, SPS 33, PPS 34) come on type 1 with field 2 set to 2. The SPS gives the picture size.
 
+## Frame timing
+
+The glasses film at an even rate but send the frames in bursts. At 30 fps the presentation times are 33 ms apart. On the link, four or five frames come within about 5 ms, then nothing comes for 110 to 160 ms. Pings to the glasses show the same delays, so the bursts come from their radio, not their encoder. A lower bitrate and extra traffic from the phone do not change them.
+
+A receiver that shows each frame when it arrives shows about 13 different pictures a second. To show all 30, the receiver holds each frame until its turn:
+
+1. The offset is the smallest `arrival - pts` of the last 10 s. It maps the glasses' clock onto the phone's.
+2. The delay is the largest `arrival - pts` of the last 10 s, minus the offset, plus 15 ms. It stays between 20 and 500 ms. It goes up at once, and it goes down by at most 1% of the time that passed.
+3. The frame is shown at `pts + offset + delay`.
+
+On a bursty link the delay settles near 190 ms. When the presentation times jump by more than 3 s, the glasses' clock started again, and the receiver starts over.
+
+Audio and video share one clock, so the same offset serves both.
+
 ## Audio format
 
-Audio uses the same shape. Chunks of type 9 are closed by type 11. The first 8 bytes are the time, and the rest is one raw AAC-LC access unit. The AudioSpecificConfig comes on type 1 with field 2 set to 1.
+Audio uses the same shape. Chunks of type 9 are closed by type 11. The first 8 bytes are the time, and the rest is one raw AAC-LC access unit. At 48 kHz about 47 units come each second.
+
+The AudioSpecificConfig comes on type 1 with field 2 set to 1. Some glasses never send one, and send only the video parameter sets. The receiver then sets up its decoder for the format it asked for: `11 90` for AAC-LC at 48 kHz in stereo. A configuration that comes later replaces it.
 
 The phone asks for AAC-LC audio with ConfigureAudioStreamRequest (type 3). Its field 2 holds an AudioConfig:
 
@@ -117,10 +150,26 @@ ConfigureVideoStreamRequest carries a VideoConfig in field 2:
 | 4 | Bitrate |
 | 5 | Frame rate |
 | 6 | I-frame interval, in seconds |
-| 7 | eisMode, 1 |
+| 7 | eisMode: 0 unknown, 1 disabled, 2 EIS2, 3 EIS3, 4 Meta EIS |
 | 8 | Capture frame rate |
+| 9 | Live preview width |
+| 10 | Live preview height |
+| 11 | Step-up ladder, a string |
+| 12 | Step-down ladder, a string |
 
-The Live stream sends an I-frame interval of 1. Live AI sends 0, which asks for every frame to be a keyframe.
+The phone sends fields 1 to 8, with eisMode 1. The Live stream sends an I-frame interval of 1. Live AI sends 0, which asks for every frame to be a keyframe.
+
+## Changing the stream
+
+A stream changes inside the same session. The phone does not reconnect.
+
+- A ConfigureVideoStreamRequest during the stream changes the size, bitrate or frame rate. The encoder starts again on a keyframe.
+- STOP, then new ConfigureVideoStreamRequest and ConfigureAudioStreamRequest, then START also works. The first frame comes about 0.3 s after START.
+- A ConfigureVideoStreamRequest with enabled (field 3) set to 0, together with audio, gives a stream of audio only. The glasses turn the camera off, and the privacy light stays off.
+
+## Telemetry
+
+StreamTelemetryEvent (type 25) comes as events. The CONFIGURE_VIDEO event reports what the glasses applied: `video_framerate`, `video_width`, `video_height`, bitrate, `video_i_frame_interval_ms`, `video_on` and `video_mime`. The IN_PROGRESS event adds `video_encoding_latency`, `video_eis_latency`, battery and thermal.
 
 ## Photo
 
@@ -128,7 +177,7 @@ A photo comes as chunks of type 34 closed by type 35. The HEIC arrives bare, so 
 
 ## Health events
 
-SystemHealthEvent (type 21) has three fields. Field 1 is the status: 1 Critical, 2 PreCritical, 3 Warning, 4 Normal, 5 Ideal. Field 2 is the type: 1 connectivity, 2 battery, 3 thermal, 4 peak power. Field 3 is the level, a signed 64-bit value.
+SystemHealthEvent (type 21) has three fields. Field 1 is the status: 1 Critical, 2 PreCritical, 3 Warning, 4 Normal, 5 Ideal. Field 2 is the type: 1 connectivity, 2 battery, 3 thermal, 4 peak power. Field 3 is the level, a signed 64-bit value. For the battery type the level is the battery percentage, the same value as in the svc28 device state.
 
 The glasses send these events on their own over Wi-Fi. Bluetooth device status also reports heat and battery.
 
@@ -136,26 +185,39 @@ The glasses send these events on their own over Wi-Fi. Bluetooth device status a
 
 The glasses send ControlStreamStopped (type 13) with a reason in field 2:
 
-- 4: battery low
-- 5: thermal threshold
-- 8: doff
-- 9: temples closed
+| Reason | Meaning | Reason | Meaning |
+|---|---|---|---|
+| 0 | unknown | 12 | peak power interrupt |
+| 1 | user initiated | 13 | user pause |
+| 2 | system preempt | 14 | tamper detected |
+| 3 | system shutdown | 15 | hardware toggle |
+| 4 | battery low | 16 | shutdown for battery |
+| 5 | thermal threshold | 17 | frame initiated |
+| 6 | inactivity | 18 | client preempt |
+| 7 | camera failure | 19 | version not supported |
+| 8 | doff | 20 | client initiated |
+| 9 | temples closed | 21 | companion requested stop |
+| 10 | audio failure | 22 | weak signal |
+| 11 | mobile stream error | 23 | service destroyed |
 
-Other values exist. The full list is unconfirmed.
+## Glasses controls during a stream
+
+- A long press of the capture button comes as svc28 type 2032. It does not stop the stream.
+- While the camera streams, the glasses pause media players that play through them. Other audio output keeps playing.
 
 ## Stopping from the phone
 
 1. The phone sends ControlStreamRequest with action 2 (STOP), if the link is up. The glasses answer with type 8.
-2. The phone sends LeaveAccessPoint over Wi-Fi, unless the link has dropped, and stops the TCP session.
-3. The phone removes the group, then resumes the Bluetooth session. See [Switch from Bluetooth to Wi-Fi](Wi-Fi-Direct#switch-from-bluetooth-to-wi-fi).
+2. Unless the link has dropped, the phone sends LeaveAccessPoint over Wi-Fi on its own group, or DestroySoftAp on the glasses' network. Then it stops the TCP session.
+3. The phone removes its group or leaves the glasses' network, then resumes the Bluetooth session. See [Switch from Bluetooth to Wi-Fi](Wi-Fi-Direct#switch-from-bluetooth-to-wi-fi).
 
 ## Live AI
 
 Live AI runs the glasses' MMAI_LIVE app over the Bluetooth session, not over Wi-Fi. Its speech runs on svc15. See [Assistant-protocol](Assistant-protocol).
 
-The stream runs over the Wi-Fi Direct session, because Bluetooth is too slow for video. See [Wi-Fi-Direct](Wi-Fi-Direct).
+The Live stream runs over Wi-Fi, because Bluetooth is too slow for video. See [Wi-Fi-Direct](Wi-Fi-Direct).
 
-Reference code: [StreamProto.kt](https://github.com/macedonga/visor/blob/main/core/media/src/main/kotlin/com/macedonga/visor/core/media/StreamProto.kt), [LiveStream.kt](https://github.com/macedonga/visor/blob/main/core/media/src/main/kotlin/com/macedonga/visor/core/media/LiveStream.kt)
+Reference code: [StreamProto.kt](https://github.com/macedonga/visor/blob/main/core/media/src/main/kotlin/com/macedonga/visor/core/media/StreamProto.kt), [LiveStream.kt](https://github.com/macedonga/visor/blob/main/core/media/src/main/kotlin/com/macedonga/visor/core/media/LiveStream.kt), [Playout.kt](https://github.com/macedonga/visor/blob/main/core/media/src/main/kotlin/com/macedonga/visor/core/media/Playout.kt)
 
 ## Open questions
 
@@ -163,4 +225,5 @@ Reference code: [StreamProto.kt](https://github.com/macedonga/visor/blob/main/co
 - The effect of application type 3 on the glasses is unknown.
 - Unconfirmed: how often the glasses send health events.
 - Unconfirmed: whether Bluetooth carries about 1 Mbit/s of video.
-- Unconfirmed: the full list of ControlStreamStopped reasons.
+- Unknown: what the glasses do with the step-up and step-down ladders (VideoConfig fields 11 and 12).
+- Unknown: the field numbers inside StreamTelemetryEvent.

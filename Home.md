@@ -20,7 +20,7 @@ Each layer carries the one above it as opaque bytes.
 
 | Layer | What it does | Page |
 |---|---|---|
-| Radio | LE L2CAP channel, Classic RFCOMM, or TCP over Wi-Fi Direct | [Radios-and-links](Radios-and-links), [Wi-Fi-Direct](Wi-Fi-Direct) |
+| Radio | LE L2CAP channel, Classic RFCOMM, or TCP over Wi-Fi | [Radios-and-links](Radios-and-links), [Wi-Fi-Direct](Wi-Fi-Direct) |
 | Framing | Cuts a byte stream into whole messages | [Transport-and-framing](Transport-and-framing) |
 | AirShield | ECDH handshake, then AES-256-CBC and HMAC-SHA-256 on every frame | [Link-setup-and-AirShield](Link-setup-and-AirShield), [AirShield-frames-and-ciphers](AirShield-frames-and-ciphers) |
 | DataX | Channels, services and message types | [DataX-channels](DataX-channels) |
@@ -57,7 +57,7 @@ Media:
 - [Capture-list](Capture-list): svc18, the list of captures and the re-requests.
 - [Airship-file-transfer](Airship-file-transfer): svc20, files in both directions.
 - [Live-photos-and-capture-formats](Live-photos-and-capture-formats): capture kinds, file formats and sensor logs.
-- [Wi-Fi-Direct](Wi-Fi-Direct): moving the session onto a Wi-Fi Direct group.
+- [Wi-Fi-Direct](Wi-Fi-Direct): moving the session onto Wi-Fi, on the phone's group or the glasses' own network.
 - [Live-stream](Live-stream): the camera stream on svc51350.
 
 Settings:

@@ -179,7 +179,8 @@ This page collects what is not known about the protocol. The first section lists
 - The effect of application type 3 on the glasses is unknown.
 - Unconfirmed: how often the glasses send health events.
 - Unconfirmed: whether Bluetooth carries about 1 Mbit/s of video.
-- Unconfirmed: the full list of ControlStreamStopped reasons.
+- Unknown: what the glasses do with the step-up and step-down ladders (VideoConfig fields 11 and 12).
+- Unknown: the field numbers inside StreamTelemetryEvent.
 
 ## Settings
 

@@ -1,4 +1,4 @@
-The phone reaches the glasses over three radio paths. They are Bluetooth LE with an L2CAP channel, Bluetooth Classic RFCOMM, and TCP over a Wi-Fi Direct group the phone owns. The glasses hold one AirShield session at a time, so the paths take turns.
+The phone reaches the glasses over three radio paths. They are Bluetooth LE with an L2CAP channel, Bluetooth Classic RFCOMM, and TCP over Wi-Fi: a Wi-Fi Direct group the phone owns, or a network the glasses host. The glasses hold one AirShield session at a time, so the paths take turns.
 
 ## Which radio carries what
 
@@ -8,7 +8,7 @@ The diagram shows the three paths and the single session they carry.
 flowchart LR
     Phone["Phone"] -->|"BLE, L2CAP on PSM"| Glasses["Glasses"]
     Phone -->|"Bluetooth Classic, RFCOMM"| Glasses
-    Phone -->|"Wi-Fi Direct, TCP"| Glasses
+    Phone -->|"Wi-Fi, TCP"| Glasses
     Glasses --> Session["One AirShield session at a time"]
 ```
 
@@ -16,7 +16,7 @@ flowchart LR
 |---|---|---|---|
 | L2CAP over LE | Bluetooth LE | An AirShield session on a connection-oriented channel | Whenever the LE link is up, including while the glasses sleep |
 | RFCOMM | Bluetooth Classic | An AirShield session as a byte stream | When the LE link is not up in time, or the L2CAP channel is refused |
-| TCP | Wi-Fi, on a Wi-Fi Direct group the phone owns | An AirShield session as a byte stream | Live view and media import. The Bluetooth session is paused meanwhile |
+| TCP | Wi-Fi, on a Wi-Fi Direct group the phone owns or a network the glasses host | An AirShield session as a byte stream | Live view and media import. The Bluetooth session is paused meanwhile |
 
 ## Advertising and discovery
 
@@ -87,7 +87,7 @@ The phone does not switch links during a session. A new session starts from the 
 
 ## Wi-Fi Direct and TCP
 
-The glasses do not join Wi-Fi by themselves. The phone creates a Wi-Fi Direct group, and the glasses are told to join it over the current Bluetooth session. The sequence below shows the messages.
+The glasses do not join Wi-Fi by themselves. The phone creates a Wi-Fi Direct group, and the glasses are told to join it over the current Bluetooth session. The sequence below shows the messages. The glasses can also host a network for the phone to join. See [The glasses' own network](Wi-Fi-Direct#the-glasses-own-network).
 
 ```mermaid
 sequenceDiagram
@@ -101,12 +101,12 @@ sequenceDiagram
 ```
 
 - The join message needs a valid v4 UUID. Without one the glasses answer status 2.
-- The glasses only join a group. No message asks them to create one. The Wi-Fi Direct group is the phone's.
+- The Wi-Fi Direct group is the phone's. The glasses join it as a client.
 - The reply gives an address and a port that the glasses allocate. The port is not known in advance.
 - The TCP socket carries raw SDUs, read with the same framing as RFCOMM.
 - On Ray-Ban Meta Gen 2, media moved at about 10 MB/s over TCP, against 120 to 165 KB/s over RFCOMM.
 
-Band and width. A 5 GHz group at 80 MHz crashed the glasses' Wi-Fi firmware within seconds of a live stream on Ray-Ban Meta Gen 2. A 2.4 GHz group held. Live view asks for 20 MHz when it joins. See [Live-stream](Live-stream) and [Wi-Fi-Direct](Wi-Fi-Direct).
+Band and width. A 5 GHz group at 80 MHz crashes the glasses' Wi-Fi firmware within seconds of a live stream. A 2.4 GHz group holds. The bandwidth in the join changes nothing, so the live view asks for a 2.4 GHz group. See [Live-stream](Live-stream) and [Wi-Fi-Direct](Wi-Fi-Direct).
 
 ## One session at a time
 

@@ -1,4 +1,4 @@
-Wi-Fi Direct is the second link to the glasses, next to Bluetooth. The phone owns a Wi-Fi Direct group, the glasses join it, and the same session then runs over TCP. Bulk media and live video use it, because Bluetooth is too slow for either.
+Wi-Fi is the second link to the glasses, next to Bluetooth. Either the phone owns a Wi-Fi Direct group and the glasses join it, or the glasses host a network of their own and the phone joins it. The same session then runs over TCP. Bulk media and live video use it, because Bluetooth is too slow for either.
 
 ## Why Wi-Fi
 
@@ -10,13 +10,55 @@ Service 10 is ATC LinkManager2. It moves the glasses onto a network. It needs a 
 
 | Type | Name | Direction | Use |
 |---|---|---|---|
+| 0x1000 | CreateSoftApNetwork | phone to glasses | The glasses host a network. See [The glasses' own network](#the-glasses-own-network) |
+| 0x1001 | SoftApNetworkInfo | glasses to phone | Status, address, credentials and port |
+| 0x1002 | DestroySoftApNetwork | phone to glasses | Closes the glasses' network, empty body |
+| 0x1004 | SetLinkMessage | not known | Field 1 picks the carrier: L2CAP or TCP |
 | 0x1010 | JoinAccessPoint | phone to glasses | Puts the glasses on the phone's group |
 | 0x1011 | JoinAccessPointResult | glasses to phone | Status, address and port |
 | 0x1012 | LeaveAccessPoint | phone to glasses | Sent before the group goes, empty body |
+| 0x101c | SetWifiProperties | phone to glasses | See [SetWifiProperties](#setwifiproperties) |
+| 0x101d | SetWifiPropertiesResult | glasses to phone | Status, 0 is OK |
 
 JoinWifiDirectGroup (0x100b) fails with status 3 (JOIN_FAILED). The phone uses JoinAccessPoint instead.
 
+LinkHealthUpdate (0x100a) holds 1 a UUID, 2 the RSSI and 3 an event: LOW_BATTERY or THERMAL_THROTTLE.
+
+The other types, by name:
+
+| Type | Name |
+|---|---|
+| 0x1006 | WIFI_DIRECT_NETWORK_INFO |
+| 0x1007, 0x1008 | DESTROY_WIFI_DIRECT_NETWORK, and its result |
+| 0x1009 | SetSessionInfo |
+| 0x100b to 0x100e | JOIN_WIFI_DIRECT_GROUP, LEAVE_WIFI_DIRECT_GROUP, each with a result |
+| 0x1015 | SWITCH_LINK |
+| 0x1016 | END_WIFI_SESSION |
+| 0x1017 to 0x1019 | SOFT_AP_CLIENT_CONNECTED, SOFT_AP_CLIENT_DISCONNECTED, SOFT_AP_CLIENT_ADDRESS_UPDATED |
+| 0x101a, 0x101b, 0x101e | MANIFEST_FILE_TRANSFER_DATA, _DONE, _COMPLETE |
+| 0x101f | SET_MANIFEST_AUTHORITY_KEY |
+| 0x1020 | SWITCH_TRANSPORT_LINK |
+| 0x1021 | CREATE_WIFI_DIRECT_NETWORK_RESULT |
+| 0x1022, 0x1023 | SET_BTC_CONNECTION_MODE, and its result |
+| 0x1024 to 0x1031 | NAN and Wi-Fi Aware |
+| 0x2000 | ENABLE_EC_AUTH |
+
+No service 10 message sets a power, latency or throughput mode.
+
 An unknown type gets answer 0xd001. A known type with a body that will not parse gets 0xd010.
+
+## SetWifiProperties
+
+| Field | Content |
+|---|---|
+| 1 | Country code |
+| 2 | Enable DHCP NACK |
+| 3 | Accept a SoftAP-assigned IP |
+| 4 | Enable MCS 10 and 11 |
+| 5 | Enable management retry |
+| 6 | Enable wakelock timeout |
+
+The glasses answer with SetWifiPropertiesResult (0x101d). Sent with only a country code, it does not change the bursts in which the glasses send live video. See [Frame timing](Live-stream#frame-timing).
 
 ## JoinAccessPoint fields
 
@@ -45,11 +87,40 @@ A usable result has status 1, an address and a port above zero.
 
 After a Wi-Fi firmware restart the join answers INTERNAL_ERROR for 15 to 45 s. See [The 80 MHz firmware hang](#the-80-mhz-firmware-hang).
 
-## Who owns the group
+## Who hosts the network
 
-The phone owns the group. The glasses only join.
+There are two ways:
 
-The glasses have a client that joins a group. No request makes them create one. The Meta app works the same way: the phone is the group owner and gives the glasses a client address. The phone's group-owner address is usually 192.168.49.1. The glasses report their own address in the join result.
+- The phone owns a Wi-Fi Direct group and the glasses join it with JoinAccessPoint. The phone's group-owner address is usually 192.168.49.1. The glasses report their own address in the join result.
+- The glasses host a network of their own with CreateSoftApNetwork, and the phone joins it as a client.
+
+## The glasses' own network
+
+The phone sends CreateSoftApNetwork (0x1000) over the Bluetooth session:
+
+| Field | Type | Content |
+|---|---|---|
+| 3 | varint | Band, 1 for 2.4 GHz |
+| 4 | varint | Channel, such as 6 |
+| 6 | string | Country code |
+| 7 | bytes, 16 | UUID, version 4 as for the join |
+| 8 | message | Credentials: 1 SSID, 2 password |
+| 9 | varint | Bandwidth, 1 for 20 MHz |
+
+The glasses answer with SoftApNetworkInfo (0x1001):
+
+| Field | Type | Content |
+|---|---|---|
+| 1 | varint | Status: 1 SUCCESS, 2 INTERNAL_ERROR, 3 START_AP_FAILED, 4 GET_IP_FAILED |
+| 2 | message, repeated | Addresses. Each NetworkAddress holds the address as text in field 3, which can end in a prefix length after a slash |
+| 3 | message | Credentials: 1 SSID, 2 password |
+| 4 | varint | Port. Absent means 20203 |
+
+This is the one mode where the glasses keep the bandwidth they are asked for. A 2.4 GHz network at 20 MHz carries 1080p at 30 fps.
+
+The network has no internet. The phone joins it as a client, opens TCP to the address and port, and runs the normal session. A phone that cannot use two Wi-Fi channels at once leaves its own network to join. On the phone's own group, such a phone takes turns between the two channels instead, and a moving pair can lose the link.
+
+DestroySoftApNetwork (0x1002) closes the network. The glasses also close it on their own soon after the session ends.
 
 ## Switch from Bluetooth to Wi-Fi
 
@@ -78,10 +149,12 @@ The steps in order:
 5. The phone runs the normal session over TCP: AirShield, trust, EndLinkSetup. The glasses answer with EndLinkSetup and services ready.
 6. Only then does the phone pause the Bluetooth session.
 
+On the glasses' own network, steps 1 to 3 are CreateSoftApNetwork, SoftApNetworkInfo and the phone's join.
+
 Going back to Bluetooth:
 
-1. The phone sends LeaveAccessPoint over Wi-Fi. The Meta app sends it before the group goes.
-2. The phone stops the TCP session and removes the group.
+1. The phone sends LeaveAccessPoint over Wi-Fi, before the group goes. On the glasses' network it sends DestroySoftApNetwork instead.
+2. The phone stops the TCP session and removes the group, or leaves the glasses' network.
 3. The phone resumes the Bluetooth session.
 
 ## One session at a time
@@ -102,6 +175,7 @@ A Live AI session is the exception. It runs over the Bluetooth session and does 
 | Media over Wi-Fi Direct, 20.8 MB video | 10,480 KB/s, about 2 s |
 | Same media over Bluetooth Classic | 120 to 165 KB/s |
 | 1080p at 4 Mbit/s HEVC on a 2.4 GHz group | Runs at 30 fps |
+| 1080p HEVC on the glasses' own network | Runs at 30 fps |
 | Bluetooth link for video | About 1 Mbit/s, unconfirmed |
 
 The rate does not fall as files get bigger. The 20 MB transfer ran slightly faster per byte than the 1 MB one.
