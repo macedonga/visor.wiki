@@ -57,7 +57,7 @@ The three app tokens are the Meta AI app's own client tokens, and Visor does not
 
 The AR login is `ar.graph.meta.com/login`. The phone sends the AR app token and the FRLA. It also sends two new random UUIDs as `logging_session_id` and `device_id`, `format` set to `json`, and the flags `generate_session_cookies` and `generate_analytics_claim` set to `1`. The response `access_token` is the ARAe. A response with an `error` field is a failure, and its message gives the cause.
 
-The phone runs the AR login before each call that needs a Meta token. A FRLA that Meta refuses fails the AR login.
+Each AR login opens a new Meta session and ends the older ones. A request that still carries an older ARAe then fails with OAuth error 190, "The session has been invalidated". So the phone runs the AR login once and uses that ARAe for every call, and logs in again only after a 190. A FRLA that Meta refuses fails the AR login.
 
 ## Ownership receipt and change owner
 
@@ -80,7 +80,7 @@ The change-owner flow runs in this order. The phone opens one channel on svc36 a
 
 The hardware calls run between those messages:
 
-1. `pair_request` is a form POST to `graph.facebook-hardware.com/pair_request`, gzip compressed. Its fields are `access_token` (HW app token), `user_access_token` (ARAe), `user_token_universe` (`ar`), `pair_protocol_version` (`4`), `device_cert` (base64 of the device certificate), `serial_number` and `additional_data`. The last is JSON text with `device_nonce` (base64 of the nonce from the skip challenge), `app_pubkey` (base64 of the phone's 64-byte public key) and `secondary_cert` (empty).
+1. `pair_request` is a form POST to `graph.facebook-hardware.com/pair_request`, gzip compressed. Its fields are `access_token` (HW app token), `user_access_token` (ARAe), `user_token_universe` (`ar`), `pair_protocol_version` (`4`), `device_cert` (base64 of the device certificate), `serial_number` and `additional_data`. The last is JSON text with `device_nonce` (base64 of the nonce from the skip challenge), `app_pubkey` (base64 of the phone's 64-byte public key) and `secondary_cert`. `secondary_cert` is empty for glasses. For the Neural Band it is base64 of field 5 of the identity response, and without it `pair` answers HTTP 500.
 2. The response holds `pending_ownership_receipt` and `receipt_signature` (base64). When the receipt body is an object, the phone writes it back as JSON the way Python's `json.dumps` does, so the bytes match the reference client.
 3. The phone sends the pending receipt to the glasses in step 8194.
 4. The glasses answer with a device pending receipt in step 8195.
@@ -90,6 +90,19 @@ The hardware calls run between those messages:
 
 An HTTP status of 400 or more fails the step. A body with an `error` field fails with its message. An error on the channel comes as a status frame, and it fails the step that waits for a reply.
 
+## Lookups by serial
+
+The phone asks Meta for what the glasses do not report about themselves. Each lookup is a form-encoded GraphQL request to `ar-genai.graph.meta.com/graphql` with the ARAe, like the update query on [Firmware](Firmware).
+
+| Operation | Variables | Answer |
+|---|---|---|
+| `WearableDeviceSKUBySerialNumber` | `serial_number` | `frame_style_new`, `frame_color_new`, `lens_color_new` (each a lowercase code and a display name) and `device_size`. A `locale` variable translates the names |
+| `WearableDeviceAssetsBySerialNumbers` | `serial_numbers`, a list | Pictures of the pair: per serial, `sku_specific` and `device_specific` assets with a light and a dark PNG URL. The SKU picture shows the real frame and lens. Category 2 is the device picture |
+| `WearableDeviceAssetsForPrePairing` | none | Light and dark pictures of every model and SKU, for a list of pairs before setup |
+| `FetchConstellationUpdates`, `FetchConstellationFeatureUpdates` | serial, device type, firmware version, feature | Firmware images and resource packs. See [Firmware](Firmware) |
+
+The serial is the svc100 serial. For the SKU lookup, the bundle serial from svc22 comes first when the glasses report one. Each request also needs the operation's document id, which the official app sends as `client_doc_id`.
+
 ## What Meta sees and when
 
 Meta sees the account login, the glasses' certificate and serial number, and the phone's owner public key. The phone sends no user name and no phone serial.
@@ -97,10 +110,11 @@ Meta sees the account login, the glasses' certificate and serial number, and the
 | When | Host and call | What the phone sends |
 |---|---|---|
 | Login, once per sign-in | `accounts.meta.com/oidc/`, then `api.accounts.meta.com/native/oidc/token-exchange/` | The typed login on Meta's page, the fixed app id, the state, the code, the redirect URI and a fixed user agent that names the Meta AI Android app |
-| Each call that needs a Meta token | `ar.graph.meta.com/login` | The AR app token, the FRLA, two new random UUIDs and the session and analytics flags |
+| Once per run, and after an OAuth 190 | `ar.graph.meta.com/login` | The AR app token, the FRLA, two new random UUIDs and the session and analytics flags |
+| Lookups | `ar-genai.graph.meta.com/graphql` | The ARAe and the serial number, or no serial for the pre-pairing pictures |
 | Setup, at the pair request | `graph.facebook-hardware.com/pair_request` | The device certificate, the serial number, the device nonce, the owner public key and the ARAe |
 | Setup, at the pair | `graph.facebook-hardware.com/pair` | The device pending receipt and its signature |
-| After setup | None | Nothing. The connection path makes no Meta call |
+| After setup | None on the connection path | Nothing. The connection path makes no Meta call |
 
 What Meta keeps, and for how long, is not known.
 

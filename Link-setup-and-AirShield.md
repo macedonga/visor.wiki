@@ -1,4 +1,4 @@
-Link setup is the handshake on service 5. It runs once per link, before any DataX message is encrypted, and it installs the keys that [AirShield-frames-and-ciphers](AirShield-frames-and-ciphers) uses for every later frame. This page covers the three link-setup messages, the key exchange and the channel binding. It also covers EndLinkSetup and its UUID rule, the protocol phases, and the failures and what they look like on the wire.
+Link setup is the handshake on service 5. It runs once per link, before any DataX message is encrypted, and it installs the keys that [AirShield-frames-and-ciphers](AirShield-frames-and-ciphers) uses for every later frame. This page covers the three link-setup messages, the key exchange, the parameters and quirks, and the channel binding. It also covers EndLinkSetup and its UUID rule, the protocol phases, and the failures and what they look like on the wire.
 
 ## Where the handshake sits
 
@@ -51,12 +51,12 @@ The messages use protobuf field numbers. Varints use wire type 0, and length-del
 | 1 | bytes, 64 | ephemeral public key, `x` then `y`, 32 bytes each, no `0x04` prefix | Big-endian, fixed width |
 | 2 | bytes, 16 | challenge | The nonce for the phone's receive keys |
 | 3 | varint | 0 | Curve, 0 is secp256r1 |
-| 4 | varint | 31 | Supported parameters |
+| 4 | varint | 31 | Supported parameters, see [Parameters](#parameters) |
 | 5 | bytes, repeated | none | Key hints. The phone sends none |
-| 6 | varint | omitted | Quirks, omitted when zero |
+| 6 | varint | omitted | Quirks, omitted when zero, see [Quirks](#quirks) |
 | 7 | varint | 16 | AirShield version, see open questions |
 
-In the glasses' RequestEncryption, field 5 holds one key hint and field 7 is 17.
+In the glasses' RequestEncryption, field 5 holds one key hint and field 7 is 17. The glasses send the same public key in both of their messages.
 
 ### EnableEncryption (message type 2, channel 0x0001)
 
@@ -67,7 +67,8 @@ In the glasses' RequestEncryption, field 5 holds one key hint and field 7 is 17.
 | 3 | bytes, 16 | IV | Random, the initial CBC IV for the phone's direction |
 | 4 | varint, unsigned 32 bit | base | Random, the initial sequence number for the phone's direction |
 | 5 | varint | 31 | Parameters. The glasses drop the phone's frames when this is 1 |
-| 6 to 9 | varint | omitted | Quirks and link setup fields, omitted when zero |
+| 6 | varint | omitted | Quirks, omitted when zero |
+| 7 to 9 | varint | omitted | Link setup fields, omitted when zero |
 
 The glasses also send fields 7 and 8, phased link setup support and a supported services bitmask. Whether they change the outcome is unknown.
 
@@ -134,11 +135,13 @@ salt_aes  = SHA-256(nonce || seed)
 salt_hmac = SHA-256(seed || nonce || "hmac_derive")
 PRK_aes   = HMAC-SHA-256(key = salt_aes,  data = S)
 PRK_hmac  = HMAC-SHA-256(key = salt_hmac, data = S)
-aes_key   = HKDF-Expand(PRK_aes,  "AirShield", 32)
-hmac_key  = HKDF-Expand(PRK_hmac, "AirShield", 32)
+aes_key   = HKDF-Expand(PRK_aes,  info, 32)
+hmac_key  = HKDF-Expand(PRK_hmac, info, 32)
 ```
 
-The two keys differ only in their salt. The info string is `AirShield` for both. For 32 bytes the expand step is one HMAC block with the counter byte 0x01.
+The two keys differ only in their salt. The info is the 9 bytes `AirShield` for both, unless the direction uses the QCS7 quirk. For 32 bytes the expand step is one HMAC block, `HMAC-SHA-256(PRK, info || 0x01)`.
+
+Without Multikey there is no separate `hmac_key`: the AES key is also the HMAC key. See [Parameters](#parameters).
 
 The inputs cross between the two peers. The nonce is the receiver's challenge. The seed, IV and starting sequence come from the sender:
 
@@ -148,6 +151,39 @@ The inputs cross between the two peers. The nonce is the receiver's challenge. T
 | Phone to glasses (send) | glasses RequestEncryption field 2 | the phone's seed | the phone's IV | the phone's random sequence |
 
 The two directions share `S` and nothing else. Each has its own AES-256 key, HMAC-SHA-256 key, IV chain and sequence counter.
+
+## Parameters
+
+RequestEncryption field 4 and EnableEncryption field 5 hold a bit set of encryption parameters. A link uses what both sides offer. The phone ANDs its own value with the values in the peer's two messages.
+
+| Peer | Parameters |
+|---|---|
+| Glasses | 31 |
+| Neural Band, Ray-Ban Meta Burbank Audio | 27 |
+
+| Bit | Name | Effect |
+|---|---|---|
+| 0x04 | Multikey | A separate HMAC key from the `hmac_derive` salt. Without it, one HKDF key is both the AES key and the HMAC key |
+| 0x08 | | Sets the first two bytes of the MAC word. See [AirShield-frames-and-ciphers](AirShield-frames-and-ciphers#the-mac-input) |
+| 0x01, 0x02, 0x10 | | Set by every peer seen. With them off the key schedule changes, and this page does not cover that case |
+
+A phone that keeps two keys against a peer that offers 27 fails at the first frame with a MAC error.
+
+## Quirks
+
+Field 6 of both messages is the quirks mode: 0 for none, 1 for QCS7. Ray-Ban Meta Burbank Audio send 1 in both messages. QCS7 changes two things for a direction:
+
+1. The HKDF info is 136 bytes instead of `AirShield`: the ASCII `AirShield` padded with zeros to 128 bytes, then the little-endian u32 32, then the little-endian u32 256.
+2. The last byte of the MAC word is 1, so the word is `02 02 00 01`. See [AirShield-frames-and-ciphers](AirShield-frames-and-ciphers#the-mac-input).
+
+Each side takes the quirks for a direction from the peer message that keys that direction, when the value there is not zero. Otherwise it keeps its own value.
+
+| Direction | Quirks from |
+|---|---|
+| Glasses to phone (receive) | the glasses' EnableEncryption field 6 |
+| Phone to glasses (send) | the glasses' RequestEncryption field 6 |
+
+The phone sends no quirks. A QCS7 peer then keeps its own value, 1, for both directions, and the phone uses QCS7 for both.
 
 ## Channel binding
 
@@ -175,17 +211,19 @@ The phone sends EndLinkSetup after trust. Its scope UUID and lease UUID must bot
 
 The phone generates both UUIDs as version 4 values, so they pass both tests.
 
-The rule matters because the glasses fail silently. A random 16-byte value passes both bit tests one time in 64, so two random UUIDs pass together about one time in 4096. With an invalid UUID, link setup completes, then every service answers `service_not_found`, and the channel is torn down. The failure looks like a permissions problem.
+> [!CAUTION]
+> The rule matters because the glasses fail silently. A random 16-byte value passes both bit tests one time in 64, so two random UUIDs pass together about one time in 4096. With an invalid UUID, link setup completes, then every service answers `service_not_found`, and the channel is torn down. The failure looks like a permissions problem.
 
 ### Why EndLinkSetup follows trust
 
-The phone sends EndLinkSetup only after the svc36 trust exchange. If it sends EndLinkSetup first, the glasses answer with a stream-0 LOST followed by silence, or with `service_not_found` on every service.
+> [!WARNING]
+> The phone sends EndLinkSetup only after the svc36 trust exchange. If it sends EndLinkSetup first, the glasses answer with a stream-0 LOST followed by silence, or with `service_not_found` on every service.
 
 Unconfirmed: the glasses assign a scope to the peer at EndLinkSetup. The peer has no scope until trust gives it one. That would explain these symptoms.
 
 ### Answering the glasses' EndLinkSetup
 
-The glasses send their own EndLinkSetup on channel 0x8001 after ours. The phone must answer with a DataX status frame on the mirror channel. The mirror clears the secure bit, so channel 0x8001 maps to 0x0001. The status carries error id 0x1000 with no payload:
+The glasses send their own EndLinkSetup on channel 0x8001 after ours. The Neural Band sends it on a channel of its own, 0x9001, with no service tag. The phone must answer with a DataX status frame on the mirror channel. The mirror clears the secure bit, so channel 0x8001 maps to 0x0001. The status carries error id 0x1000 with no payload:
 
 ```
 80 04 00 01 03 00 10 00
@@ -231,6 +269,7 @@ Times count from the first handshake message.
 |---|---|---|
 | The glasses send no handshake reply, or stop answering | The phone ends the attempt | The phone's two messages, then nothing |
 | Peer key or IV has the wrong length | The phone ends the attempt | The glasses' two messages, then the phone closes the link |
+| Parameters or quirks not followed | The phone ends the attempt | The handshake completes, then the first sealed frame fails its MAC check |
 | Trust verdict incomplete | The phone goes on to the ready phase | The glasses decide. Services answer `service_not_found` |
 | The glasses send no EndLinkSetup after the phone's | The phone ends the attempt | The phone's EndLinkSetup, then silence |
 | UUID with a bad version or variant | The phone must not send it | The glasses tear down the channel silently, or answer `service_not_found` |
@@ -245,7 +284,8 @@ Reference code: [SecureLink.kt](https://github.com/macedonga/visor/blob/main/cor
 - Unknown: how the glasses react to a peer public key that is not on the curve.
 - Unknown: whether the glasses ever send fewer than two handshake messages.
 - Unknown: whether the glasses' fields 7 and 8 ever change the outcome.
-- Unknown: whether the two glasses public keys in the handshake are always equal on other units.
+- Unknown: whether QCS7 changes anything besides the HKDF info and the MAC word. Setup on Ray-Ban Meta Burbank Audio with both changes is not yet confirmed.
+- Unknown: whether a QCS7 peer needs the phone to send quirks 1 in its own messages.
 - Unknown: whether the status answer to the glasses' EndLinkSetup is the only answer they need.
 - Unknown: why EndLinkSetup must follow trust. The section above gives the likely reason.
 - Unknown: whether COMMAND frames can arrive during link setup over Bluetooth. See [AirShield-frames-and-ciphers](AirShield-frames-and-ciphers).

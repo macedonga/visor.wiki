@@ -47,13 +47,13 @@ A receiver reads a message with no tags as service 0 and type 0. It then takes t
 | Continuation message | none | Type taken from the channel cache. |
 | Status frame | error | Error id set. Payload empty. |
 
-Example. A status frame that acknowledges success on channel `0x0002`:
+Example. A status frame that confirms a message with OK on channel `0x0002`:
 
 ```
-80 04 00 02 03 00 10 00
+80 04 00 02 03 00 00 00
 ```
 
-Byte 0 `0x80` sets `hasExtension`. Bytes 1 and 2 to 3 give `payload_len` 4 and channel `0x0002`. The tag `03 00 10 00` is error id 0x1000, which is success.
+Byte 0 `0x80` sets `hasExtension`. Bytes 1 and 2 to 3 give `payload_len` 4 and channel `0x0002`. The tag `03 00 00 00` is error id 0, which is OK.
 
 A message with no tags, 17 bytes of payload, on channel `0x8002`:
 
@@ -65,9 +65,9 @@ A sender should send a bare continuation when the type is unchanged. Tagging eve
 
 ## Fragments and reassembly across frames
 
-A message can be longer than the rest of the AirShield frame that carries its header. The glasses do this. Airship transfers use 1024-byte messages, and some of them cross a frame boundary. The rest of the message comes at the start of the next frame as raw bytes with no header.
+A message can be longer than the rest of the AirShield frame that carries its header. The glasses do this all the time: airship transfers use 1024-byte messages, and live video chunks fill frames to the 4095-byte limit. The rest of the message comes at the start of the next frame as raw bytes with no header.
 
-A receiver keeps one fragment slot. A fragment is always finished by the next frame before any other message is read, so one slot is enough.
+The frames on one link are one byte stream once their pads are off. A receiver strips each frame's pad, appends what is left to the bytes still owed, and cuts messages by `4 + payload_len`. A message can span more than two frames.
 
 The example below is a frame of 4096 bytes of plaintext. The message starts at offset 3084 with a 4-byte header that declares a 1024-byte payload.
 
@@ -97,19 +97,23 @@ The diagram shows one 1024-byte message split across two AirShield frames. The t
 
 The walker works in this order.
 
-1. Read the header at the current offset. Compute `wire_total = 4 + payload_len`.
-2. If the rest of the frame holds `wire_total` bytes, take the message and move on.
-3. If not, strip the pad from the end of the frame and count what is left. If at least 4 bytes are left and fewer than `wire_total`, the message is a fragment. Hold the head of its payload and the number of bytes still owed.
-4. In the next frame, strip the pad, take the owed bytes from the front, and deliver the message when all bytes have arrived.
-5. Data is padded out to a 16-byte boundary. The pad is `N` copies of the byte `N + 0xC0`, with `N` from 1 to 16. All `N` bytes must match.
+1. Strip the pad from the end of the frame. The pad is `N` copies of the byte `N + 0xC0`, with `N` from 1 to 16. All `N` bytes must match. A block-aligned frame has no pad.
+2. Put the bytes still owed from the last frame in front of what is left.
+3. Read the header at the current offset. Compute `wire_total = 4 + payload_len`.
+4. If the bytes left hold `wire_total` bytes, take the message and move on.
+5. If not, keep the bytes left for the next frame.
 
-Trap. The pad must come off before a fragment's length is counted. A whole message does not care, because the walker stops before the pad. A fragment does. If the pad counts as data, the message comes out the right length with the wrong bytes at the end. The result is a file that fails its checksum.
+> [!WARNING]
+> The pad must come off before the walker measures what fits. A walker that checks the fit against the frame with its pad takes the pad for the last byte of a message that ends one byte short of the frame end. The owed byte at the head of the next frame is then read as a header, and the stream stays out of step. The result is a file that fails its checksum, or a live stream that turns to garbage and stalls.
 
-A phone does not split an outbound message across frames. An outbound message above 16383 bytes cannot be sent.
+The phone sends long messages the same way: a message longer than one frame runs on into the next frames. A message above 16383 bytes does not fit in one header. Services that need more cut their messages themselves, such as svc15. See [Assistant-protocol](Assistant-protocol).
 
 ## Channel ids and the originator bit
 
 A channel id is 16 bits. Bit 15 (`0x8000`) is the originator bit. The side that opens a channel sets it on every frame it sends on that channel. The other side answers on the same channel with the bit clear. The answer uses the mirror id, which is the same id with bit 15 cleared.
+
+> [!WARNING]
+> The rule is about who opened the channel, not about who sent the last message. When the glasses send a request on a channel the phone opened, they write the id with bit 15 clear, for example `0x0007`. The phone answers on `0x8007`, with the bit set. Answering on the mirror of the received id puts the answer on a channel the glasses do not know.
 
 | Channel id | Meaning |
 |---|---|
@@ -120,7 +124,7 @@ A channel id is 16 bits. Bit 15 (`0x8000`) is the originator bit. The side that 
 
 The phone allocates its service channels from a counter that starts at 2. Channel `0x8001` is taken by link setup. A counter that started at 1 would hand that id to the first service channel and break the link.
 
-Each side allocates ids for its own channels. The glasses allocate theirs in the same range. Both sides can therefore use the same low number. The originator bit tells the two apart. A frame with bit 15 set is on a channel the peer opened. A frame with bit 15 clear is a reply on a channel this side opened.
+Each side allocates ids for its own channels. The glasses allocate theirs in the same range. The Neural Band numbers its channels from `0x1001`. Both sides can therefore use the same low number. The originator bit tells the two apart. A frame with bit 15 set is on a channel the peer opened. A frame with bit 15 clear is a reply on a channel this side opened.
 
 The glasses can open a channel with the same low number as a phone channel, and both channels carry traffic. See the sequence below.
 
@@ -148,7 +152,7 @@ sequenceDiagram
   Phone->>Glasses: 0x8002 opens svc28 with type tag
   Glasses->>Phone: 0x0002 reply on the phone channel
   Glasses->>Phone: 0x8002 opens svc20 with type tag
-  Phone->>Glasses: 0x0002 status success on the glasses channel
+  Phone->>Glasses: 0x0002 status OK on the glasses channel
   Phone->>Glasses: 0x8002 message with no tags stays on svc28
   Glasses->>Phone: 0x0002 reply to the no-tag message
 ```
@@ -157,7 +161,10 @@ The sequence shows two channels that both use low number 2. The phone opened `0x
 
 ## Status frames
 
-A status frame is a bare header with an error tag and no payload. It goes on the mirror of the channel it answers. Success is `0x1000`. The example in the earlier section is the success frame on channel `0x0002`.
+A status frame is a bare header with an error tag and no payload. It goes on the channel it answers, under the rule in [Channel ids and the originator bit](#channel-ids-and-the-originator-bit). OK on the wire is `0x0000`. The example in the earlier section is the OK frame on channel `0x0002`.
+
+> [!WARNING]
+> `0x1000` is not the DataX OK. It is the result svc36 uses for a trust exchange, and the phone sends it to answer the glasses' EndLinkSetup. Sent as the OK for other services, it reads as a failure: the Meta Ray-Ban Display's image loader retried every image it got that way.
 
 ## Error codes on a channel
 
@@ -165,7 +172,8 @@ These codes arrive as the error tag of a status frame. The names are as used in 
 
 | Code | Name | Meaning |
 |---|---|---|
-| `0x1000` | SUCCESS | The peer accepted the message. Trust results use the same value. |
+| `0x0000` | OK | The peer accepted the message. Also the end of a reply sent as several messages, such as a svc9000 fetch. |
+| `0x1000` | SUCCESS | The svc36 trust result, and the answer to the glasses' EndLinkSetup. Not the generic OK. |
 | `0xC001` | service_not_found | The service is not registered on this stream. On a link without a scope, every service except 30, 36 and 79 answers this. |
 | `0xC004` | | Bad or oversized data. |
 | `0xD001` | unknown_type | The service exists, but it does not handle that message type. |
@@ -188,6 +196,7 @@ After link setup, the glasses open channels of their own, for example svc20. Som
 | svc36 type 4096 or 4097 on their own channel | Success status, as trust. See [Identity-and-trust](Identity-and-trust). |
 | svc30 (device-peer trust) | `0xC001` |
 | svc79 (constellation auth) | `0xC001`. The phone sends no svc79 traffic of its own. |
+| svc4 (connection monitor), type 0 with a 4-byte counter | OK status. Unanswered, the glasses send one per connection. Answered, they count up every 1 to 4 s on one channel. |
 | Any other service | `0xC001` unless the phone handles the service. Unconfirmed: what the glasses do with an unanswered push. |
 
 The glasses also push a type 4096 message of about 551 bytes on their own channel after a change of owner. Its size suggests a certificate. Unconfirmed: its content. See [Identity-and-trust](Identity-and-trust).

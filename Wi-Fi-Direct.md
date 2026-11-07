@@ -187,10 +187,17 @@ On 5 GHz the video stream stops every time. The fault is in the glasses' Wi-Fi f
 - The group follows the phone's own Wi-Fi. On 5180 MHz the group runs at 80 MHz. Each join logs "Configured bandwidth is 80000000".
 - The firmware logs "Received firmware hang event", then RDDM, then a subsystem restart. The phone sees the stream stall at that same moment.
 - On 5 GHz the stream stops 6 to 15 s after it starts, every time.
-- Right after the restart, JoinAccessPoint answers INTERNAL_ERROR for 15 to 45 s.
+- Right after the restart, JoinAccessPoint answers INTERNAL_ERROR for 15 to 45 s. See [Rejoining a new group](#rejoining-a-new-group).
 - A bulk transfer at 5 GHz did not hit the hang. The fault is in the video stream, not in throughput alone.
 - On a 2.4 GHz group (20 MHz), 1080p at 4 Mbit/s runs clean.
 - Setting field 4 of the join to 20 MHz does not prevent the hang.
+
+## Rejoining a new group
+
+A new group from the phone keeps the same SSID and the phone's BSSID. The glasses then retry the channel they remember for that network, while the new group may sit on another one. Their join fails ("num_bss 0") for 22 to 35 s, until a full scan finds the group. JoinAccessPoint has no frequency field, so the phone keeps each new group on the frequency of the last one. JoinWifiDirectGroup does have one, field 7.
+
+> [!TIP]
+> A phone with one Wi-Fi radio time-shares between its own 5 GHz network and a 2.4 GHz group. A moving pair then loses frames. Leaving the phone's own Wi-Fi, or using the glasses' own network, avoids it.
 
 Reference code: [Wifi.kt](https://github.com/macedonga/visor/blob/main/core/media/src/main/kotlin/com/macedonga/visor/core/media/Wifi.kt)
 
@@ -199,6 +206,6 @@ Reference code: [Wifi.kt](https://github.com/macedonga/visor/blob/main/core/medi
 - Unconfirmed: whether 5 GHz at 20 or 40 MHz avoids the hang.
 - Unconfirmed: whether a long bulk transfer at 5 GHz can hit the hang.
 - Unconfirmed: whether LeaveAccessPoint is needed for the next join to succeed.
-- Why the join answers INTERNAL_ERROR for up to 45 s after a restart is unknown.
+- Unconfirmed: whether the INTERNAL_ERROR after a firmware restart is the same channel retry as a rejoin, or a second cause.
 - The effect of SetSessionInfo (0x1009) on a join is unknown. The phone does not send it.
 - Unconfirmed: whether the group-owner address is 192.168.49.1 on every phone.

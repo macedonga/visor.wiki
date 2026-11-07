@@ -411,11 +411,18 @@ Each row gives the key, its svc31 field, its kind, its wire type, its namespace 
 
 `sg_disable_thermal_shutdown` is a bool in `local_device_settings`. It has no svc31 field and is not parsed. It controls whether the glasses shut down when a skin sensor reads too hot.
 
-A phone must never write it. Turning it off removes the protection against the glasses burning the wearer's skin. With no svc31 field, the only way a phone could write it is an RLDrive kv object.
+> [!CAUTION]
+> A phone must never write it. Turning it off removes the protection against the glasses burning the wearer's skin. With no svc31 field, the only way a phone could write it is an RLDrive kv object.
+
+## Rows by device type
+
+The Meta AI app first filters its rows by device type: each row lists the device types it applies to. See [Glasses-hardware](Glasses-hardware#device-types). 109 rows list type 5, Meta Ray-Ban Display. The Display's own rows include accessibility (color correction, magnification, screen reader rate and pitch, font scale and weight), `screen_brightness_mode`, wake display, invert swipe and `sg_emg_display_off`.
+
+Rows only for type 3: `two_stage_eis*`, `homer_reset*`, `nose_occlusion`, `hearing_boost`, `conversation_focus*` and `capture_aspect_ratio`. No row lists type 4: the band's settings live on the band.
 
 ## Per-product offer rules
 
-The Meta AI app offers a row or option on some glasses models and not others. A row or option carries an allow list (`products`), a block list (`not_products`), or neither. A row or option is offered on a product when that product is not on the block list. If there is an allow list, the product must be on it too. Rows with no lists apply to every model.
+On top of the device type, the Meta AI app offers a row or option on some glasses models and not others. A row or option carries an allow list (`products`), a block list (`not_products`), or neither. A row or option is offered on a product when that product is not on the block list. If there is an allow list, the product must be on it too. Rows with no lists apply to every model.
 
 | Product id | Model | Device name in build fingerprint |
 |---|---|---|
@@ -453,4 +460,3 @@ Reference code: [settings.tsv](https://github.com/macedonga/visor/blob/main/core
 - Unconfirmed: the wire encoding of kind `other`. Five keys use it.
 - Unconfirmed: whether the glasses enforce the per-product lists, or whether they only drive the Meta AI app.
 - Unconfirmed: how the glasses apply `oxide_enabled`, which is parsed but has no svc31 field.
-- Unconfirmed: the device name that Meta Ray-Ban Display (259) reports in its build fingerprint.

@@ -2,12 +2,15 @@ The capture list is the list of photos, videos and live photos that the glasses 
 
 ## Messages on svc18
 
-The phone sends requests of types 1, 0x80, 0x83, 0x86 and 0x88. The glasses answer with types 2 and 6 for the list and with 0x81 to 0x87 for the rest.
+The phone sends requests of types 1, 3, 0x80, 0x83, 0x86 and 0x88. The glasses answer with types 2 and 6 for the list, 4 and 5 for a delete, and 0x81 to 0x87 for the rest.
 
 | Type | Direction | Payload | Meaning |
 |---|---|---|---|
 | 1 | Phone to Glasses | empty | Enumerate: list the captures on the glasses |
 | 2 | Glasses to Phone | not specified | List done. It ends a listing |
+| 3 | Phone to Glasses | capture handle as text | Delete the capture from the glasses |
+| 4 | Glasses to Phone | `<handle>` as text | Deleted |
+| 5 | Glasses to Phone | `<handle>:<reason>` as text | Not deleted. The reason `No such capture` means it is already gone |
 | 6 | Glasses to Phone | flatbuffer, see below | One capture. One message per capture |
 | 0x80 | Phone to Glasses | capture handle as text | Retry the capture. Brings back only what is pending on the current link, in practice the thumbnail |
 | 0x81 | Glasses to Phone | none | Capture found and re-queued onto airship |
@@ -20,6 +23,8 @@ The phone sends requests of types 1, 0x80, 0x83, 0x86 and 0x88. The glasses answ
 | 0x88 | Phone to Glasses | not specified | Raise a transfer's priority |
 | 0x8001 | Glasses to Phone | none | Malformed request |
 | 0x8003 | Glasses to Phone | none | Link type refused |
+
+Other svc18 types are known by name only: 7 NOTIFY_MEDIA_COUNT, 8 and 9 the media processing state, 10 an import ping, 11 an auto-import trigger and 17 delete all insights.
 
 The 0x86 payload splits on the first colon only. The glasses read the second half as a number. A payload with a third field, such as an asset id, is rejected. The payload is `<handle>:<linkType>` and nothing else.
 
@@ -34,7 +39,10 @@ Capture record:
 | 4 | string | Capture handle, the id used in requests |
 | 8 | number, 4 bytes | Capture kind: 3073 photo, 3074 video. Absent for a live photo |
 | 10 | vector of tables | The assets, see below |
-| 12 | table | Metadata. Slot 4 is the timestamp, 8 bytes, in nanoseconds. The table also holds a build string and a Wi-Fi scan as JSON |
+| 12 | table | Metadata. Slot 4 is the timestamp, 8 bytes, in nanoseconds. Slot 34 is one byte, 1 when the capture was taken with `capture_aspect_ratio` at 1 (landscape). The table also holds a build string and a Wi-Fi scan as JSON |
+
+> [!NOTE]
+> The timestamp comes from the glasses' clock, which only the phone sets, over svc22. A pair whose clock fell behind dates its captures in the past. See [Device-state-and-build-info](Device-state-and-build-info#svc22-clock-and-device-info).
 
 Asset record:
 
@@ -71,6 +79,10 @@ A phone asks for files in this order.
 3. Delivered assets. The phone sends 0x83 for each delivered asset it wants.
 4. Full resolution over Wi-Fi Direct. The phone sends 0x86 with link type 7 (HIGH) for each capture. The glasses then accept the Wi-Fi join from svc10. The requests must go out before the join. Once on Wi-Fi, the glasses leave the Bluetooth link, and a request sent after that does not arrive. See [Wi-Fi-Direct](Wi-Fi-Direct).
 5. Bluetooth fallback. The phone sends 0x86 with link type 1. A large asset may be stopped at once with a FileStop, then offered again about five minutes later. The Bluetooth rate is 120 to 165 KB/s. See [Airship-file-transfer](Airship-file-transfer).
+6. Delete. Once a capture is saved, the phone sends type 3 with its handle, as Meta's app does. Captures that are never deleted fill the glasses' storage.
+
+> [!CAUTION]
+> A delete cannot be undone. Send it only after the files are safely stored on the phone.
 
 ```mermaid
 sequenceDiagram

@@ -26,7 +26,7 @@ A DATA frame is one header byte, an 8-byte tag, a one-byte block count and the c
 
 The SDU length of a DATA frame is 10 + 16 x n. The first byte and the block count at offset 9 give the length.
 
-A frame holds at most 256 blocks, so at most 4095 bytes of plaintext fit in one frame, because the padding always takes at least one byte.
+A frame holds at most 256 blocks, so at most 4095 bytes of plaintext fit in one frame, because the padding always takes at least one byte. The limit is the same over Bluetooth and Wi-Fi.
 
 Example: the sealed EndLinkSetup with a 46-byte plaintext:
 
@@ -41,16 +41,18 @@ That is 58 bytes on the wire.
 
 ### The MAC input
 
-The tag covers a counter, the block count and the ciphertext. The counter is never sent. It is built as follows:
+The tag covers a MAC word, the sequence, the block count and the ciphertext. The MAC word and the sequence are never sent. The MAC input is built as follows:
 
 | Part | Bytes | Notes |
 |---|---|---|
-| Counter prefix | `02 02 00 00` | The constant 0x00000202, little endian |
+| MAC word | 4 bytes | `02 02 00 q`, where `q` is the direction's quirks mode |
 | Sequence | 4 bytes | Per-direction counter, little endian |
 | Block count | 1 byte | The byte at offset 9 |
 | Ciphertext | 16 x n bytes | Exactly what sits at offset 10 |
 
-The HMAC key is the direction's HMAC key. The tag is the first 8 bytes of the output. For sequence 0x00001234 the counter is `02 02 00 00 34 12 00 00`.
+The MAC word comes from link setup. Its first two bytes are 2 and 2 on every link seen, with parameter bit 0x08 agreed. Its last byte is the quirks mode: `02 02 00 00` normally and `02 02 00 01` with the QCS7 quirk. A word of four zero bytes is left out of the MAC input. See [Link-setup-and-AirShield](Link-setup-and-AirShield#quirks).
+
+The HMAC key is the direction's HMAC key, or its AES key without Multikey. The tag is the first 8 bytes of the output. For sequence 0x00001234 the first 8 bytes of the input are `02 02 00 00 34 12 00 00`, or `02 02 00 01 34 12 00 00` with QCS7.
 
 ## DATA and COMMAND frames
 
@@ -94,7 +96,7 @@ The plaintext gets a modified PKCS#7 pad before encryption. The pad length is `1
 
 To read a pad, the decoder takes the last byte and computes `pad_len = last + 0x40`, modulo 256. The decoder checks that the pad length is in range and that every pad byte matches.
 
-The phone does not check padding on receive. The glasses pad only when the plaintext is not block aligned. The DataX layer finds message ends from the header lengths. It strips a tail only when the last byte fits the rule and the run matches.
+The phone does not check padding on receive. The glasses pad only when the plaintext is not block aligned. When a message would end a block-aligned frame on a byte that looks like a pad, the glasses move that byte to a frame of its own: the byte, then 15 bytes `CF`. So a receiver can strip a tail whenever the last byte fits the rule and the run matches. The DataX layer then reads the frames as one stream. See [DataX-channels](DataX-channels#fragments-and-reassembly-across-frames).
 
 ## The cipher
 
@@ -113,7 +115,8 @@ The sequence starts at a random value, not at zero. The phone draws its base fro
 
 A relay sub-stream copies the keys and starts its sequence at 0. Unconfirmed: whether the glasses use relay sub-streams.
 
-The send path takes a lock, so the IV and the sequence move in step. Two writers at once would corrupt every later frame in both directions, with no error.
+> [!WARNING]
+> The send path takes a lock, so the IV and the sequence move in step. Two writers at once would corrupt every later frame in both directions, with no error.
 
 ## Sending one message
 
@@ -125,7 +128,7 @@ flowchart TD
     B --> C["Pad to 16 bytes, pad byte = pad_len + 0xC0"]
     C --> D["AES-256-CBC with the send key and send IV"]
     D --> E["Block count = blocks - 1"]
-    E --> F["MAC input: 02 02 00 00, sequence LE, block count, ciphertext"]
+    E --> F["MAC input: MAC word, sequence LE, block count, ciphertext"]
     F --> G["Tag = first 8 bytes of HMAC-SHA-256"]
     G --> H["Frame = 0x40, tag, block count, ciphertext"]
     H --> I["Send IV = last ciphertext block, sequence plus 1"]
@@ -159,7 +162,7 @@ A frame body needs at least 25 bytes: 8 for the tag, 1 for the block count and 1
 - Length mismatch. The ciphertext length must equal `16 x (block count + 1)`. Otherwise the phone rejects the frame. No state changes.
 - MAC mismatch. The phone rejects the frame. The sequence and the IV do not advance.
 - Padding. Inbound padding is not checked, so a bad pad does not raise here. It can show up later as a misframed DataX message.
-- Send side. A plaintext over 4095 bytes does not fit in one frame. The phone refuses before anything is sent.
+- Send side. A message over 4095 bytes does not fit in one frame. The phone sends the rest in the next frames, as the glasses do, under one lock so that no other message lands in the middle.
 
 A bad frame ends the link attempt, and the phone makes new keys on the next one. The frame is not skipped.
 
@@ -175,4 +178,3 @@ Reference code: [Cipher.kt](https://github.com/macedonga/visor/blob/main/core/pr
 - Unknown: what the glasses do after a MAC failure on their side, and whether they close the link or answer.
 - Unknown: whether the glasses ever send frames with type bits 00 or 11.
 - Unknown: whether the glasses use relay sub-streams.
-- Unknown: whether the glasses' 4096-byte Wi-Fi chunks have the same frame limit as Bluetooth chunks. See [Wi-Fi-Direct](Wi-Fi-Direct).

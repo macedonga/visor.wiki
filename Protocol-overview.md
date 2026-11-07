@@ -40,7 +40,7 @@ Channels, services and message types: [DataX-channels](DataX-channels). The serv
 
 ### Payload encodings
 
-Four encodings sit inside DataX payloads. The service decides which one applies.
+Several encodings sit inside DataX payloads. The service decides which one applies.
 
 | Encoding | Used for | Notes |
 |---|---|---|
@@ -48,8 +48,9 @@ Four encodings sit inside DataX payloads. The service decides which one applies.
 | Thrift compact | The voice assistant, svc15 | Compact protocol. |
 | FlatBuffers | Capture list (svc18) and MobileConfig tables | No schema is known. Tables are read through their vtables. |
 | Raw bytes | File chunks on airship (svc20), live stream frames | A plain byte run. Some streams add a small fixed header, such as an 8 byte timestamp. |
+| zstd streams of JSON and binary records | Maps on Meta Ray-Ban Display (svc11004) | One compressed stream per direction. See [Display-maps-and-location](Display-maps-and-location). |
 
-Contacts use FlexBuffers. The service list is on [Service-catalogue](Service-catalogue).
+Contacts use FlexBuffers. Some Display services carry gzipped Bloks bundles inside protobuf. The service list is on [Service-catalogue](Service-catalogue).
 
 ## One session, from connect to the first answer
 
@@ -92,5 +93,4 @@ Reference code: [Header.kt](https://github.com/macedonga/visor/blob/main/core/pr
 ## Open questions
 
 - Whether the glasses send COMMAND frames over RFCOMM, LE or TCP. See [Transport-and-framing](Transport-and-framing).
-- Whether service 22 uses protobuf or FlatBuffers.
 - Whether any AirShield stream other than 0 carries traffic.

@@ -1,16 +1,20 @@
-This page collects what is not known about the protocol. The first section lists the gaps that matter most. The rest copies the open questions of every page, 153 in all.
+This page collects what is not known about the protocol. The first section lists the gaps that matter most. The rest copies the open questions of every page, 169 in all.
+
+> [!NOTE]
+> Each page keeps its own list at its end. This page is rebuilt from those lists, so edit the page, not this one.
 
 ## The biggest gaps
 
-1. COMMAND frames on a byte stream. The length rule reads a two-byte AirShield COMMAND frame as a DataX message and loses step. Whether the glasses ever send one on RFCOMM or TCP is unknown. See [Transport-and-framing](Transport-and-framing).
-2. Why EndLinkSetup must follow trust. The order is required. The reason, that the glasses assign a scope at EndLinkSetup, is unconfirmed. See [Link-setup-and-AirShield](Link-setup-and-AirShield).
-3. Unread payloads. svc22, the svc36 push of about 551 bytes, kind 3076 captures, events 59, 107 and 340, and svc15 types 1036 and 1037 have no known content.
-4. Pushed RLDrive values. A kv object pushed into RLDrive is stored and reads back. Whether the settings service applies it while the glasses run is unknown. See [Settings-and-RLDrive](Settings-and-RLDrive).
-5. MobileConfig. Which params need a restart or a reboot is not known per param. See [MobileConfig](MobileConfig).
-6. Answer fields. Whether VARM field 13 and ev60 fields 3, 4 and 7 matter is unknown. See [Assistant-voice-and-languages](Assistant-voice-and-languages).
-7. Receipts. Whether the glasses verify the signatures on Meta's ownership receipts is not visible on the link. See [Meta-login-and-ownership](Meta-login-and-ownership).
-8. Units and values. The thermal temperature unit, the privacy LED flags, svc100 fields 5 and 9, and the airship LOW and MEDIUM values are not pinned down.
-9. Other models. Values marked with a model, such as the PSM, the codenames and the camera sizes, may differ on other Meta glasses.
+1. **COMMAND frames on a byte stream.** The length rule reads a two-byte AirShield COMMAND frame as a DataX message and loses step. Whether the glasses ever send one on RFCOMM or TCP is unknown. See [Transport-and-framing](Transport-and-framing).
+2. **Why EndLinkSetup must follow trust.** The order is required. The reason, that the glasses assign a scope at EndLinkSetup, is unconfirmed. See [Link-setup-and-AirShield](Link-setup-and-AirShield).
+3. **QCS7 end to end.** Setup on Ray-Ban Meta Burbank Audio with both QCS7 changes is not yet confirmed. See [Link-setup-and-AirShield](Link-setup-and-AirShield#quirks).
+4. **Unread payloads.** The svc36 push of about 551 bytes, kind 3076 captures, events 59, 107 and 340, and svc15 types 1036 and 1037 have no known content.
+5. **Pushed RLDrive values.** A kv object pushed into RLDrive is stored and reads back. Whether the settings service applies it while the glasses run is unknown. See [Settings-and-RLDrive](Settings-and-RLDrive).
+6. **MobileConfig.** Which params need a restart or a reboot is not known for every param. See [MobileConfig](MobileConfig).
+7. **Receipts.** Whether the glasses verify the signatures on Meta's ownership receipts is not visible on the link. See [Meta-login-and-ownership](Meta-login-and-ownership).
+8. **Units and values.** The thermal temperature unit, the privacy LED flags, svc100 fields 5 and 9, and the airship LOW and MEDIUM values are not pinned down.
+9. **The Display's untried services.** Maps routes and trips, svc42 guidance, the Display's assistant tools and the band's firmware update follow the message tables and are not yet confirmed on hardware. See [Meta-Ray-Ban-Display](Meta-Ray-Ban-Display).
+10. **Other models.** Values marked with a model, such as the codenames and the camera sizes, may differ on other Meta glasses.
 
 ## The glasses
 
@@ -30,12 +34,11 @@ This page collects what is not known about the protocol. The first section lists
 
 ### [Firmware](Firmware)
 
-- Whether a build newer than `72387580077200100` exists, and how to reach it. The update query does not show it.
-- Whether the glasses take delta updates at all. The query showed none for Ray-Ban Meta Gen 2.
+- Whether the glasses take delta updates at all. The query has shown none.
 - What the build id `UKQ1.250303.001` means.
 - Whether the release field `14` is the real Android version.
 - What `128.0.0.0.0` in svc100 field 9 means.
-- What the messages on service 29 do.
+- Which other service 29 types exist beyond the pack install.
 
 ### [Radios and links](Radios-and-links)
 
@@ -45,16 +48,13 @@ This page collects what is not known about the protocol. The first section lists
 - Whether the phone's Wi-Fi Direct group address is always the same.
 - Whether the glasses ever send a COMMAND frame over RFCOMM.
 - Whether the 20 MHz width in the join has any effect.
-- Which PSM other models report. Ray-Ban Meta Gen 2 reports 128.
 
 ### [Service catalogue](Service-catalogue)
 
-- Which services do the glasses open on their own? The known list is 30, 79, 2000, 20, 4 and 41102. Whether the list is complete is unknown.
+- Which services do the glasses open on their own? The known list is 30, 79, 2000, 20, 4 and 41102, and many more on Meta Ray-Ban Display. Whether the list is complete is unknown.
 - Whether any of the 40 new ids appear on the wire is unknown.
 - The role of id 2 is unknown.
-- The content and transport of id 22 are unknown.
 - The role of id 25 is unknown.
-- The role of id 52822 is unknown.
 - The role of id 55074 is unknown.
 
 ## The link
@@ -62,7 +62,6 @@ This page collects what is not known about the protocol. The first section lists
 ### [Protocol overview](Protocol-overview)
 
 - Whether the glasses send COMMAND frames over RFCOMM, LE or TCP. See [Transport-and-framing](Transport-and-framing).
-- Whether service 22 uses protobuf or FlatBuffers.
 - Whether any AirShield stream other than 0 carries traffic.
 
 ### [Transport and framing](Transport-and-framing)
@@ -78,7 +77,8 @@ This page collects what is not known about the protocol. The first section lists
 - Unknown: how the glasses react to a peer public key that is not on the curve.
 - Unknown: whether the glasses ever send fewer than two handshake messages.
 - Unknown: whether the glasses' fields 7 and 8 ever change the outcome.
-- Unknown: whether the two glasses public keys in the handshake are always equal on other units.
+- Unknown: whether QCS7 changes anything besides the HKDF info and the MAC word. Setup on Ray-Ban Meta Burbank Audio with both changes is not yet confirmed.
+- Unknown: whether a QCS7 peer needs the phone to send quirks 1 in its own messages.
 - Unknown: whether the status answer to the glasses' EndLinkSetup is the only answer they need.
 - Unknown: why EndLinkSetup must follow trust. The section above gives the likely reason.
 - Unknown: whether COMMAND frames can arrive during link setup over Bluetooth. See [AirShield-frames-and-ciphers](AirShield-frames-and-ciphers).
@@ -91,7 +91,6 @@ This page collects what is not known about the protocol. The first section lists
 - Unknown: what the glasses do after a MAC failure on their side, and whether they close the link or answer.
 - Unknown: whether the glasses ever send frames with type bits 00 or 11.
 - Unknown: whether the glasses use relay sub-streams.
-- Unknown: whether the glasses' 4096-byte Wi-Fi chunks have the same frame limit as Bluetooth chunks. See [Wi-Fi-Direct](Wi-Fi-Direct).
 
 ### [DataX channels](DataX-channels)
 
@@ -132,7 +131,7 @@ This page collects what is not known about the protocol. The first section lists
 - The start-app status list may not be complete.
 - Whether the pushes come back on the subscribe channel is unconfirmed.
 - The content of the 1001 acknowledgement beyond its size is unknown.
-- The svc22 content and transport are unknown.
+- The full field list of the svc22 response is unknown.
 - Only the `ready` signal on service 2000 is confirmed. The other signal names are unconfirmed.
 
 ## Media
@@ -164,12 +163,12 @@ This page collects what is not known about the protocol. The first section lists
 - What type 3076 holds is unknown.
 - Unconfirmed: whether every live photo is stored landscape with Exif orientation 6.
 
-### [Wi Fi Direct](Wi-Fi-Direct)
+### [Wi-Fi Direct](Wi-Fi-Direct)
 
 - Unconfirmed: whether 5 GHz at 20 or 40 MHz avoids the hang.
 - Unconfirmed: whether a long bulk transfer at 5 GHz can hit the hang.
 - Unconfirmed: whether LeaveAccessPoint is needed for the next join to succeed.
-- Why the join answers INTERNAL_ERROR for up to 45 s after a restart is unknown.
+- Unconfirmed: whether the INTERNAL_ERROR after a firmware restart is the same channel retry as a rejoin, or a second cause.
 - The effect of SetSessionInfo (0x1009) on a join is unknown. The phone does not send it.
 - Unconfirmed: whether the group-owner address is 192.168.49.1 on every phone.
 
@@ -195,18 +194,16 @@ This page collects what is not known about the protocol. The first section lists
 - Unconfirmed: the wire encoding of kind `other`. Five keys use it.
 - Unconfirmed: whether the glasses enforce the per-product lists, or whether they only drive the Meta AI app.
 - Unconfirmed: how the glasses apply `oxide_enabled`, which is parsed but has no svc31 field.
-- Unconfirmed: the device name that Meta Ray-Ban Display (259) reports in its build fingerprint.
 
 ### [MobileConfig](MobileConfig)
 
-- Unconfirmed: which params need a restart, and which need a reboot.
+- Unconfirmed: which params need a restart, and which need a reboot, for every param.
 - Unconfirmed: whether the glasses apply every value in a sent pair of tables. The next bug report shows the values they hold.
-- Unconfirmed: whether a pair of empty tables clears both tables on the glasses.
 - Unknown: which gates protect other people or follow regional rules. The flag names are the only evidence.
 
 ### [Notifications and contacts](Notifications-and-contacts)
 
-- What the glasses do with a removal (type 1022), and what their replies (types 2 and 1027) carry.
+- What the glasses do with a removal (type 1022) beyond dropping the notification.
 - The name of provider 9.
 - Unknown: whether a glasses with default settings mirrors any notification. The settings that control mirroring are `sg_allow_mirrored_notifications` and `mirrored_notification_app_settings`.
 - Unconfirmed: whether the glasses announce type 14 notifications on other firmware.
@@ -228,6 +225,8 @@ This page collects what is not known about the protocol. The first section lists
 - The meaning of the fixed intent IN:GET_WEATHER in ev342.
 - The transitions of the attention states.
 - Whether a second turn on the same link works in every case.
+- Whether an event over 1 KB sent whole is lost, or only slower.
+- Why some firmware sends svc15 events without the 9000 envelope.
 
 ### [Assistant events](Assistant-events)
 
@@ -240,15 +239,52 @@ This page collects what is not known about the protocol. The first section lists
 ### [Assistant voice and languages](Assistant-voice-and-languages)
 
 - The VARM field 13 `speakRequestVoiceId` is filled in on the own-voice path. The glasses may use only `assistant_voice_id`. Which one applies is unconfirmed.
-- Whether fields 3, 4 and 7 of the fulfillment result in ev60 are needed is unknown.
+- Whether field 4 of the fulfillment result in ev60 is needed is unknown. Fields 3, 7, 8 and 11 are on [Assistant-protocol](Assistant-protocol#ending-a-turn).
 - Spanish has two pack suffixes, es_es and es_us. Which pack Meta serves for each country is not confirmed.
 - Whether the default English voice is en_US.58 or en_US.mai_01 is not confirmed.
 - Whether the session path is on for locales other than English, such as Italian, is not known.
 
-### [Assistant follow ups and photos](Assistant-follow-ups-and-photos)
+### [Assistant follow-ups and photos](Assistant-follow-ups-and-photos)
 
 - Whether the second ev71 for a follow-up matters. The phone sends ev71 when it takes the utterance, then again in the answer preamble.
 - Whether Italian questions use the bare s0 layout on the glasses is not confirmed.
 - The meaning of the range field in the timed record is unknown.
 - The exact effect of the chatty follow-up switches and the Live AI switches is not known.
 - Which switches need a restart to take effect, and whether writes apply without one, is not known for each switch.
+
+## Meta Ray-Ban Display and the Neural Band
+
+### [Meta Ray Ban Display](Meta-Ray-Ban-Display)
+
+- Whether the Display ever uses the svc76 ping answer. It has been seen once in a day.
+- What the Display does with the motion activity answer beyond "not driving".
+- Why a svc72 turn carries two pairs of shown text, fields 4 and 5 and fields 10 and 9.
+- When the health and workout relays get a reader on the Display.
+
+### [Display phone services](Display-phone-services)
+
+- What the Display uses the svc11006 call log for.
+- Whether an MMS photo share reaches the recipient end to end.
+- What the Display does with the playlist answers, which the phone sends empty.
+- The meaning of the svc70 response kind, field 5 of LoadMessagesResponse.
+
+### [Display maps and location](Display-maps-and-location)
+
+- The binary layouts of svc11004 types 2, 3 and 5 to 9 beyond what a trip needs.
+- How often the Display wants svc42 keepalives.
+- Which svc11020 requests the Display needs real answers to.
+- What type 10 on svc11004 carries.
+
+### [Display internet](Display-internet)
+
+- The internet lease types besides BLOCK, and when the Display sends each.
+- Whether the Display ever uses the HTTP relay when the tunnel is up.
+- The full list of data fetcher schemes.
+- Which svc43 app ids the Display uses beyond the screens seen.
+
+### [Neural Band](Neural-Band)
+
+- Most svc52822 bodies beyond the call list.
+- Whether the band's own firmware update flow works end to end from a phone other than Meta's.
+- The full svc41109 message table and its error codes.
+- When the Display asks for each lease type.

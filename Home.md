@@ -1,84 +1,122 @@
-This wiki documents the protocol that Meta's smart glasses speak with their companion phone: Ray-Ban Meta, Oakley Meta and the rest of the family. It covers the radios, the encrypted link, the message layer, every service the phone uses, and the parts of Meta's servers that setup needs.
+This wiki documents the protocol that Meta's smart glasses speak with their companion phone: Ray-Ban Meta, Oakley Meta, Meta Ray-Ban Display and its Neural Band. It covers the radios, the encrypted link, the message layer, every service the phone uses, and the parts of Meta's servers that setup needs.
+
+> [!TIP]
+> New here? Read [Protocol-overview](Protocol-overview) for one whole session, then [Protocol-traps](Protocol-traps). Most of the protocol fails silently, and that page lists every known way it does.
 
 ## The parties
 
-The diagram shows who talks to whom. Everything between the phone and the glasses runs on the glasses' own protocol, with no Meta server in the path. Meta's servers take part in setup and in two lookups.
+Everything between the phone and the glasses runs on the glasses' own protocol, with no Meta server in the path. Meta's servers take part in setup and in a few lookups by serial.
 
 ```mermaid
 flowchart LR
     G["Glasses"]
+    B["Neural Band"]
     P["Phone"]
     M["Meta servers"]
     P <-->|"Bluetooth LE L2CAP or Classic RFCOMM<br/>control, settings, assistant, small files"| G
-    P <-->|"Wi-Fi Direct, the phone owns the group<br/>media, live stream"| G
-    P -->|"login and ownership receipts at setup<br/>frame style, language packs"| M
+    P <-->|"Wi-Fi Direct or the glasses' own network<br/>media, live stream"| G
+    P <-->|"Bluetooth LE L2CAP"| B
+    B -.->|"gestures, when leased"| G
+    P -->|"login and ownership receipts at setup<br/>frame style, pictures, packs, updates"| M
 ```
 
 ## The stack
 
 Each layer carries the one above it as opaque bytes.
 
-| Layer | What it does | Page |
+| Layer | What it does | Pages |
 |---|---|---|
 | Radio | LE L2CAP channel, Classic RFCOMM, or TCP over Wi-Fi | [Radios-and-links](Radios-and-links), [Wi-Fi-Direct](Wi-Fi-Direct) |
 | Framing | Cuts a byte stream into whole messages | [Transport-and-framing](Transport-and-framing) |
 | AirShield | ECDH handshake, then AES-256-CBC and HMAC-SHA-256 on every frame | [Link-setup-and-AirShield](Link-setup-and-AirShield), [AirShield-frames-and-ciphers](AirShield-frames-and-ciphers) |
 | DataX | Channels, services and message types | [DataX-channels](DataX-channels) |
 | Trust | Proves the phone holds the owner key, on every connect | [Identity-and-trust](Identity-and-trust) |
-| Services | Protobuf, Thrift compact or FlatBuffers payloads per service | [Service-catalogue](Service-catalogue) |
+| Services | Protobuf, Thrift compact, FlatBuffers or zstd payloads per service | [Service-catalogue](Service-catalogue) |
 
-[Protocol-overview](Protocol-overview) walks one session from connect to the first service answer.
+## Models
+
+| Model | Product | Device type | What differs | Page |
+|---|---|---|---|---|
+| Ray-Ban Meta, Oakley Meta | 258, 262 to 266 | 3, 7 | The reference for most pages | [Glasses-hardware](Glasses-hardware) |
+| Ray-Ban Meta Burbank Audio | | | No camera. Quirks QCS7 in link setup, PSM 129 | [Link-setup-and-AirShield](Link-setup-and-AirShield#quirks) |
+| Meta Ray-Ban Display | 259 | 5 | A screen, and many more services the phone serves | [Meta-Ray-Ban-Display](Meta-Ray-Ban-Display) |
+| Meta Neural Band | 1537 | 4 | A wrist band with its own link, leased to the Display | [Neural-Band](Neural-Band) |
 
 ## Pages
 
-The glasses:
+**Start here**
 
-- [Glasses-hardware](Glasses-hardware): models and product ids, and what the glasses report about themselves.
-- [Firmware](Firmware): the build fingerprint and the update query.
-- [Radios-and-links](Radios-and-links): advertising, bonding, LE L2CAP, RFCOMM and the one-session rule.
-- [Service-catalogue](Service-catalogue): every service id the firmware names.
+| Page | What it covers |
+|---|---|
+| [Protocol-overview](Protocol-overview) | The layers and one whole session |
+| [Protocol-traps](Protocol-traps) | Every known silent failure, with links |
+| [Glossary](Glossary) | The terms the wiki uses |
+| [Open-questions](Open-questions) | What is not known, page by page |
 
-The link:
+**The glasses and the link**
 
-- [Protocol-overview](Protocol-overview): the layers and one whole session.
-- [Transport-and-framing](Transport-and-framing): message lengths on a byte stream, and the COMMAND frame trap.
-- [Link-setup-and-AirShield](Link-setup-and-AirShield): the handshake on svc5, the keys and the EndLinkSetup UUID rule.
-- [AirShield-frames-and-ciphers](AirShield-frames-and-ciphers): frame bytes, padding and the cipher.
-- [DataX-channels](DataX-channels): headers, tags, fragments, channel ids and error codes.
+| Page | What it covers |
+|---|---|
+| [Glasses-hardware](Glasses-hardware) | Models, device types, and what the glasses report about themselves |
+| [Firmware](Firmware) | The build fingerprint, the update query and resource packs on svc29 |
+| [Radios-and-links](Radios-and-links) | Advertising, bonding, LE L2CAP, RFCOMM and the one-session rule |
+| [Service-catalogue](Service-catalogue) | Every service id the firmware names |
+| [Transport-and-framing](Transport-and-framing) | Message lengths on a byte stream, and the COMMAND frame trap |
+| [Link-setup-and-AirShield](Link-setup-and-AirShield) | The handshake, the keys, parameters and quirks, and the EndLinkSetup UUID rule |
+| [AirShield-frames-and-ciphers](AirShield-frames-and-ciphers) | Frame bytes, the MAC word, padding and the cipher |
+| [DataX-channels](DataX-channels) | Headers, tags, messages across frames, channel ids and status codes |
 
-Identity:
+**Identity**
 
-- [Identity-and-trust](Identity-and-trust): the owner key and the svc36 trust exchange.
-- [Meta-login-and-ownership](Meta-login-and-ownership): Meta's login and the change of owner.
-- [Device-state-and-build-info](Device-state-and-build-info): svc28 device state, svc100 build info, svc2000 capture signals.
+| Page | What it covers |
+|---|---|
+| [Identity-and-trust](Identity-and-trust) | The owner key and the svc36 trust exchange |
+| [Meta-login-and-ownership](Meta-login-and-ownership) | Meta's login, the change of owner and the lookups by serial |
+| [Device-state-and-build-info](Device-state-and-build-info) | svc28 device state, apps and capture intents, svc100, the svc22 clock, svc2000 |
 
-Media:
+**Media**
 
-- [Capture-list](Capture-list): svc18, the list of captures and the re-requests.
-- [Airship-file-transfer](Airship-file-transfer): svc20, files in both directions.
-- [Live-photos-and-capture-formats](Live-photos-and-capture-formats): capture kinds, file formats and sensor logs.
-- [Wi-Fi-Direct](Wi-Fi-Direct): moving the session onto Wi-Fi, on the phone's group or the glasses' own network.
-- [Live-stream](Live-stream): the camera stream on svc51350.
+| Page | What it covers |
+|---|---|
+| [Capture-list](Capture-list) | svc18: the list of captures, re-requests and deletes |
+| [Airship-file-transfer](Airship-file-transfer) | svc20: files in both directions, and every namespace |
+| [Live-photos-and-capture-formats](Live-photos-and-capture-formats) | Capture kinds, file formats and sensor logs |
+| [Wi-Fi-Direct](Wi-Fi-Direct) | Moving the session onto Wi-Fi, on the phone's group or the glasses' own network |
+| [Live-stream](Live-stream) | The camera stream on svc51350 |
 
-Settings:
+**Settings**
 
-- [Settings-and-RLDrive](Settings-and-RLDrive): svc31 writes and RLDrive syncs on svc33.
-- [Settings-catalogue](Settings-catalogue): the setting keys, their fields and namespaces.
-- [MobileConfig](MobileConfig): Meta's feature flags on the glasses and their table format.
-- [Notifications-and-contacts](Notifications-and-contacts): svc46 notifications and the contact sync.
+| Page | What it covers |
+|---|---|
+| [Settings-and-RLDrive](Settings-and-RLDrive) | svc31 writes, RLDrive syncs on svc33, factory defaults |
+| [Settings-catalogue](Settings-catalogue) | The setting keys, their fields, namespaces and model rules |
+| [MobileConfig](MobileConfig) | Meta's feature flags on the glasses, their table format and archive rules |
+| [Notifications-and-contacts](Notifications-and-contacts) | svc46 notifications and the contact sync |
 
-The assistant:
+**The assistant**
 
-- [Assistant-protocol](Assistant-protocol): svc15, with the phone as the assistant server.
-- [Assistant-events](Assistant-events): the NetEvent ids and the svc15 message types.
-- [Assistant-voice-and-languages](Assistant-voice-and-languages): the glasses' own voice and language packs.
-- [Assistant-follow-ups-and-photos](Assistant-follow-ups-and-photos): follow-ups, photos for visual questions, Live AI.
+| Page | What it covers |
+|---|---|
+| [Assistant-protocol](Assistant-protocol) | svc15, with the phone as the assistant server |
+| [Assistant-events](Assistant-events) | The NetEvent ids and the svc15 message types |
+| [Assistant-voice-and-languages](Assistant-voice-and-languages) | The glasses' own voice and language packs |
+| [Assistant-follow-ups-and-photos](Assistant-follow-ups-and-photos) | Follow-ups, photos and OCR for visual questions, Live AI |
 
-## Unknowns
+**Meta Ray-Ban Display and the Neural Band**
 
-Where a fact is not confirmed, the page says so in the sentence. Each page ends with its open questions, and [Open-questions](Open-questions) collects them. Terms are defined on [Glossary](Glossary).
+| Page | What it covers |
+|---|---|
+| [Meta-Ray-Ban-Display](Meta-Ray-Ban-Display) | What differs on the Display, link checks, app info, captions |
+| [Display-phone-services](Display-phone-services) | Texts, calls, recent calls, photo sharing and music |
+| [Display-maps-and-location](Display-maps-and-location) | Maps, guidance, place search and location fixes |
+| [Display-internet](Display-internet) | The internet switch, the IP tunnel, fetches, leases and Meta content |
+| [Neural-Band](Neural-Band) | The band's link, ownership, RPC service and sharing with the Display |
 
-Serial numbers, Bluetooth addresses and device uuids appear only as placeholders: `<serial>`, `AA:BB:CC:DD:EE:FF` and `<device-uuid>`.
+## Conventions
+
+- Where a fact is not confirmed, the page says so in the sentence or in a note. Each page ends with its open questions, and [Open-questions](Open-questions) collects them.
+- Serial numbers, Bluetooth addresses and device uuids appear only as placeholders: `<serial>`, `AA:BB:CC:DD:EE:FF` and `<device-uuid>`.
+- "svc28" means DataX service 28, and "type 2005" a message type on it. "ev57" is assistant event 57.
 
 ## Out of scope
 

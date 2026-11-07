@@ -6,7 +6,7 @@ The same upper stack runs over three transports. Each one gives the phone a byte
 
 | Transport | How the phone opens it | Notes |
 |---|---|---|
-| LE L2CAP | Connection-oriented L2CAP channel on the LE link to the bonded glasses. The PSM is read from GATT characteristic `05acbe9f-6f61-4ca9-80bf-c8bbb52991c0`. | If that read fails, use PSM 0x80. The glasses report 128 in this characteristic, which is 0x80. Older notes give 0x0081. |
+| LE L2CAP | Connection-oriented L2CAP channel on the LE link to the bonded glasses. The PSM is read from GATT characteristic `05acbe9f-6f61-4ca9-80bf-c8bbb52991c0`. | Glasses report 128 (0x80). The Neural Band and Ray-Ban Meta Burbank Audio report 129 (0x81). See [Radios-and-links](Radios-and-links#l2cap-channel-and-psm). |
 | RFCOMM | Socket to service UUID `8b0d2687-42a4-44cb-9436-fba3b9b96de2`. The phone finds the channel through SDP. | The link needs a bond. Channel 7 also works when the phone connects to it directly. |
 | TCP | Socket to the host and port the glasses return when they join the Wi-Fi group. See [Wi-Fi-Direct](Wi-Fi-Direct). | Raw SDUs with no length prefix. |
 

@@ -7,10 +7,15 @@ The direction is from the glasses' point of view. "To glasses" means the phone s
 | id | Firmware name | Direction | Carries | Phone use |
 |---|---|---|---|---|
 | 52 | FinalTranscription | to glasses | 1 transcript, 2 i32 0, 4 empty string, 7 false, 8 interaction id. Sent at tagged type 0 | Sent before every answer |
-| 53 | VoiceActionResponseMessage (VARM) | to glasses | The answer struct. Field layout in [Assistant-protocol](Assistant-protocol#the-answer) | Sent at type 1010, after the first audio message, or alone for the glasses' own voice |
-| 57 | MwaVoiceInteractionFulfillmentRequest | from glasses | The question: interaction id (1), transcript (2.1.1), visual context (2.4), intent (23), slots (26), stream id (7, 8) | Read. The answer starts here |
+| 53 | VoiceActionResponseMessage (VARM) | to glasses | The answer struct. Field layout in [Assistant-protocol](Assistant-protocol#the-answer) | Sent at type 1010. When depends on ev57 field 30, see [The answer order](Assistant-protocol#the-answer-order) |
+| 55 | ActionFulfillmentRequest | from glasses | The VARM's display action | Answered with ev67 |
+| 57 | MwaVoiceInteractionFulfillmentRequest | from glasses | The question: interaction id (1), invocation method (11), transcript (2.1.1), visual context (2.4), intent (23), slots (26), stream id (7, 8), forwarding flag (30), Display tools (54) | Read. The answer starts here |
 | 59 | MwaVoiceInteractionCloseRequest | from glasses | Unknown. Field layout not known | Not read. Name and direction only |
-| 60 | MwaVoiceInteractionComplete | to glasses | 1 interaction id, 2 status (1000 is success), 3 empty string, 4 fulfillment result: 1 text, 2 fulfillment type 1, 3, 4, 7 and 8 false | Sent with the text when the glasses speak the answer in their own voice |
+| 60 | MwaVoiceInteractionComplete | to glasses | 1 interaction id, 2 status (1000 is success), 3 empty string, 4 fulfillment result: 1 text, 2 fulfillment type 1, 3 requiresAnswer, 7 and 8 already streamed, 11 shouldSmartFollowUp, 27 a Display card | Sent at the end of every turn. See [Ending a turn](Assistant-protocol#ending-a-turn) |
+| 61 | PartialVoiceInteractionFulfillmentResponse | to glasses | 1 ttsMessage, 2 interaction id, 3 isFinal, 4 sequence id, 5 requiresAnswer | Not used. The glasses log it and never speak it |
+| 63 | KeepMwaAliveEvent | from glasses | 1 extendTimeout, false | Sent every second while the glasses wait. Answering it does not extend the wait |
+| 65 | MmaiInteractionRequest | from glasses | 1 interaction id, 2 OCR result, 3 OCR patch uuids | The glasses' own OCR of the question photo. See [Assistant-follow-ups-and-photos](Assistant-follow-ups-and-photos#text-in-the-photo) |
+| 67 | ActionFulfillmentResponse | to glasses | 1 id, 2 true | Answers ev55 |
 | 71 | StartOfUserSpeech | to glasses | 1 interaction id | Sent after ev289 once per interaction, and as the first event of every answer |
 | 73 | RemoteImageCaptureRequest | to glasses | 1 false, 2 true, 3 false, 4 interaction id | Sent when a visual question has no photo yet. Unconfirmed: whether every request gets a photo back |
 | 74 | RemoteImageCaptureResponse | from glasses | Body not read. The photo itself comes on airship or svc53 | Marks the pending photo as taken. Body contents unknown |
@@ -28,7 +33,12 @@ The direction is from the glasses' point of view. "To glasses" means the phone s
 | 340 | ProactiveAiNotification | from glasses | Unknown | Not read |
 | 342 | OnPhoneUnderstandingResult | to glasses | 1 interaction id, 2 false, 3 intent string, 4 false. Sent at tagged type 0 | Sent before every answer, with the fixed intent IN:GET_WEATHER |
 | 343 | TtsRetailDemo | to glasses | Text to speak, on the session path | Not used by the phone. The glasses speak the text and close the session |
-| 360 | RemoteInteractionComplete | from glasses | 1 interaction id | Marks the turn closed, so a late answer is not spoken. Ends Live AI |
+| 311 | MCPRequestMessage | to glasses | 1 a JSON-RPC `tools/call` | Meta Ray-Ban Display: calls one of the tools named in ev57 field 54 |
+| 312 | MCPResponseMessage | from glasses | 1 the JSON-RPC answer, with the same id | The tool's result |
+| 360 | RemoteInteractionComplete | from glasses | 1 interaction id, and a result: 12 for a normal end, 95 after a timeout | Marks the turn closed, so a late answer is not spoken. Ends Live AI |
+| 380 | RemoteIntentHandlingRequest | to glasses | 1 request id, 2 interaction id, 3 the intent from ev57 field 55 | Meta Ray-Ban Display: hands a device intent back |
+| 381 | RemoteIntentHandlingResponse | from glasses | 1 request id, 2 success, 3 message | Answers ev380 |
+| 387 | MCPRequestReceivedAck | from glasses | | Acknowledges ev311 |
 | 388 | TtsStartInfo | to glasses | 1 epoch ms (i64), 2 monotonic ms (i64), 3 interaction id | Sent after the preamble, at the start of a streamed answer |
 | 389 | TtsEndInfo | to glasses | 1 epoch ms, 2 monotonic ms, 3 i64 7000, 4 interaction id | Sent after the stream end. Field 3 (7000) has no known meaning |
 | 392 | KeepWearableAirSessionAlive | to glasses | While waiting: 1 "AwaitingResponse", 2 i32 20000, 3 i32 counter. After an answer: 1 "VoiceActionResponseMessage", 2 i32 monotonic ms low 16 bits, 3 i32 1 | Sent periodically while the answer is being made, and last in every answer |
@@ -42,10 +52,12 @@ The DataX message types below ride on the svc15 channels. The full enum has 102 
 | 0 | UNSPECIFIED | both | As a tag, on m0, for ev52 and ev342. Bare, with no tag at all, for every continuation audio message on s0. A tag of 0 on a continuation breaks it |
 | 11 | PAIRED_DEVICE_ANDROID | to glasses | First bring-up resource, field 1 "<epoch ms>-<uuid>" |
 | 1000 | INIT_MESSAGE_REQUEST | to glasses | Registers m0 |
-| 1001 | INIT_MESSAGE_RESPONSE | from glasses | Answers 1000. Sets m0 registered |
+| 1001 | INIT_MESSAGE_RESPONSE | from glasses | Answers 1000. Sets m0 registered. Carries the svc15 protocol version |
+| 1002 | SEGMENTED_MESSAGE_HEADER | both | `{1 inner type, 2 total size, 3 message id}`. See [Long messages](Assistant-protocol#long-messages) |
+| 1003 | SEGMENTED_MESSAGE_BUFFER | both | `{1 bytes, 2 message id, 3 end of message}` |
 | 1010 | MESSAGE_INTER_DEVICE_MESSAGE | both | Carries a NetEvent |
 | 1016 | MESSAGE_DEVICE_ACTIVE | to glasses | Bring-up resource, empty |
-| 1023 | START_INTERACTION | from glasses, inside a 9000 envelope | Field 5 is the use case: 3 for Live AI, 7 for a session turn |
+| 1023 | START_INTERACTION | from glasses, inside a 9000 envelope or bare | Field 5 is the use case: 3 for Live AI, 7 for a session turn. Field 3 is how the turn started |
 | 1026 | MESSAGE_ASSISTANT_RUNNING_LOCALE | from glasses | The glasses' language, as a string or as {1 locale}. The phone takes its answer language from it |
 | 1028 | MESSAGE_ASSISTANT_TIME_STRETCH_ENABLED | from glasses | Sent after bring-up. Ignored |
 | 1029 | MESSAGE_NUM_OF_DEVICES_PAIRED | to glasses | Bring-up resource, the string "1" |
@@ -60,7 +72,7 @@ The DataX message types below ride on the svc15 channels. The full enum has 102 
 | 5005 | STREAM_STATUS_INFO | from glasses | "<stream id>_<interaction id>_<pcm bytes>_<milliseconds>". See [The 5005 diagnostic](Assistant-protocol#the-5005-diagnostic) |
 | 6000 | STREAM_END | both | Ends a stream, empty payload |
 | 6001 | STREAM_CONSUMED | from glasses | Follows a stream. Ignored |
-| 9000 | MESSAGE_ENVELOPE | from glasses | Fields 1 seq, 2 inner type, 3 payload. How the glasses wrap what they send |
+| 9000 | MESSAGE_ENVELOPE | from glasses | Fields 1 seq, 2 inner type, 3 payload. How most firmware wraps what it sends |
 | 9001 | MESSAGE_ACK | to glasses | Field 1 seq. Acks every envelope. Unacked envelopes repeat for minutes |
 
 Reference code: [events.tsv](https://github.com/macedonga/visor/blob/main/core/assistant/src/main/resources/com/macedonga/visor/core/assistant/events.tsv), [Assistant.kt](https://github.com/macedonga/visor/blob/main/core/assistant/src/main/kotlin/com/macedonga/visor/core/assistant/Assistant.kt)

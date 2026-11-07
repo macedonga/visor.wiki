@@ -1,8 +1,14 @@
 This page covers three parts of the assistant that involve the phone: follow-up questions that arrive as audio only, photos for questions about what the wearer sees, and Live AI. It also lists the MobileConfig switches that gate these features. The wire basics are on [Assistant-protocol](Assistant-protocol), and the event ids are on [Assistant-events](Assistant-events).
 
+## Follow-ups the glasses open
+
+An answer can ask the glasses to listen again. ev60 fulfillment result field 3 (requiresAnswer) or field 11 (shouldSmartFollowUp) makes them close the turn and open a new one by themselves, without the wake word. Their own recognition then sends ev57 for the reply, with field 11 set to 3 after an answer that asked something, or 5 after any other. See [Ending a turn](Assistant-protocol#ending-a-turn).
+
+This is the only way to get a follow-up when the glasses speak the answer in their own voice: their microphone closes when the question ends, and no audio comes after the answer.
+
 ## Follow-ups without ev57
 
-After an answer, the glasses keep the microphone open on the s0 stream. They send no ev57 for the follow-up. The phone must work out the question from the audio.
+After a streamed answer, the glasses can keep the microphone open on the s0 stream. They send no ev57 for that follow-up. The phone must work out the question from the audio.
 
 Each time the glasses open the microphone for an interaction, the phone listens. When an utterance ends, the phone waits for a possible ev57 and then takes one of three branches:
 
@@ -42,7 +48,10 @@ Offsets in a timed record: the Opus length is at byte 8, the range at byte 12, a
 
 ## Photos for questions about the view
 
-A question about what the wearer sees needs a photo. The glasses take it on svc53. The phone answers with the photo attached to the question.
+A question about what the wearer sees needs a photo. The glasses take it and send it on svc53, or on airship namespace `Sharing`. The phone answers with the photo attached to the question.
+
+> [!IMPORTANT]
+> The glasses refuse every question about the view, with their own line "turn on camera use under Meta AI in device settings", while either of the settings `cloud_ai_understanding_enabled` or `camera_use_enabled` is false. Both are true at the factory.
 
 ### When a question counts as visual
 
@@ -60,7 +69,7 @@ The phone looks for the photo in this order:
 1. A photo that already arrived on svc53 with the same image id.
 2. An inline image inside the ev57 request.
 3. If the glasses did not capture one, the phone sends ev73 RemoteImageCaptureRequest with field 1 false, field 2 true, field 3 false and field 4 the interaction id. If they did, the phone waits for the photo.
-4. The phone waits for the photo. It may come on svc53, or as an airship file. Airship files count only while a photo is pending.
+4. The phone waits for the photo. It may come on svc53, or as an airship file on namespace `Sharing`, often before ev57. A phone keeps the last `Sharing` photo for a few seconds so that it can go with the next visual question.
 5. ev74 RemoteImageCaptureResponse marks the pending photo as answered. The image itself comes separately.
 6. If no photo arrives, the phone answers without one.
 
@@ -86,6 +95,22 @@ sequenceDiagram
     Phone->>Phone: make the answer with the picture
     Phone->>Glasses: answer as in one Hey Meta turn
 ```
+
+### Text in the photo
+
+For a question about text, such as "what does this say", the glasses run their own OCR on the photo and send the result as ev65 MmaiInteractionRequest, 0.1 to 0.5 s after ev57.
+
+| ev65 field | Content |
+|---|---|
+| 1 | Interaction id |
+| 2 | OCR result: base64 of gzip of a compact Thrift struct |
+| 3 | OCR patch uuids, often empty |
+
+The OCR struct holds the lines (field 1), each with a box, the word indices and a script such as `latin` or `cjk`, sorted from top to bottom. It also holds the words (field 2, with the text in field 2), the overall box (3) and the image size (8). The struct uses Thrift type 13 for floats, 4 bytes big-endian, which plain compact Thrift readers do not know.
+
+The glasses decide per question whether to run OCR. The result is extra context next to the normal ev57 and its photo.
+
+On Meta Ray-Ban Display, once the phone has opened svc26, the assistant's photo also comes through the sharing service as an AssistantOffloadIntent. See [Display-phone-services](Display-phone-services#sharing-photos).
 
 ## Live AI
 

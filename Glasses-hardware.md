@@ -9,8 +9,30 @@ This page covers what the glasses report about their own hardware over the proto
 | 264 | Oakley Meta Vanguard | `mako` |
 | 265 | Oakley Meta HSTN | `pylades` |
 | 266 | Ray-Ban Meta Gen 2 | `greathammerhead` |
+| 1537 | Meta Neural Band | `ceres` |
 
 The glasses' device codename in the build fingerprint selects the product id. Every model in the table uses the same protocol. Values below that belong to one model name it.
+
+## Device types
+
+Meta's app groups the products into device types. Settings, notifications and some services depend on the type, not on the product.
+
+| Device type | Products |
+|---|---|
+| 3 | 258, 265, 266 |
+| 4 | 1537, the [Neural Band](Neural-Band) |
+| 5 | 259, [Meta Ray-Ban Display](Meta-Ray-Ban-Display). Type 13 is always listed next to it |
+| 7 | 262, 263, 264 |
+
+## Link differences between models
+
+| Model | L2CAP PSM | Parameters | Quirks |
+|---|---|---|---|
+| Glasses with a camera | 128 | 31 | 0 |
+| Meta Neural Band | 129 | 27 | 0 |
+| Ray-Ban Meta Burbank Audio, without a camera | 129 | 27 | 1 (QCS7) |
+
+See [Link-setup-and-AirShield](Link-setup-and-AirShield#parameters) for what the parameters and quirks change.
 
 ## Identity
 
@@ -24,7 +46,7 @@ The build string is on svc100 field 1. See [Firmware](Firmware). The serial numb
 
 ### Frame style and lens color
 
-The glasses do not report the frame style, frame color, lens color or size. The phone asks Meta's server for them with the serial number and the AR token from the [Meta login](Meta-login-and-ownership). The answer gives a code and a display name for each part, such as `WAYFARER` and `SHINYBLACK`.
+The glasses do not report the frame style, frame color, lens color or size. The phone asks Meta's server for them with the serial number and the AR token from the [Meta login](Meta-login-and-ownership#lookups-by-serial). The answer gives a code and a display name for each part, such as `wayfarer` and `shiny_black`. Meta also serves a picture of the pair by serial, in the real frame and lens colors.
 
 ## Camera output
 
@@ -47,6 +69,8 @@ A photo capture carries two assets of kind 2: the thumbnail and the full-resolut
 In the capture list a live photo has no kind field, which reads as 0. Plain photos are 3073 and videos are 3074. On Ray-Ban Meta Gen 2, photos taken in October 2026 all arrive as live photos.
 
 The Meta AI app offers three video settings: 1080p at 30 frames per second (the default), 1080p at 60 and 3K at 30.
+
+Landscape is a crop on the phone. With the setting `capture_aspect_ratio` at 1, the glasses still take the whole portrait frame and only mark the capture: one byte at slot 34 of the meta table in the capture info. The phone then keeps the middle 4:3 band. See [Capture-list](Capture-list).
 
 ## Sensor logs
 

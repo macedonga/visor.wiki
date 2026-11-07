@@ -8,6 +8,9 @@ This page defines the terms the wiki uses. Each term has one meaning on every pa
 | the phone | The companion phone that speaks the protocol. |
 | the Meta AI app | Meta's own companion app, package `com.facebook.stella`. |
 | product id | Meta's number for a glasses model, sent in the advertisement. 266 is Ray-Ban Meta Gen 2. |
+| device type | Meta's group of products, such as 5 for Meta Ray-Ban Display. Settings and notifications depend on it. See [Glasses-hardware](Glasses-hardware#device-types). |
+| the Display | Meta Ray-Ban Display, the glasses with a screen, product 259. See [Meta-Ray-Ban-Display](Meta-Ray-Ban-Display). |
+| the band | The Meta Neural Band, the wrist band for the Display, product 1537. See [Neural-Band](Neural-Band). |
 | codename | The firmware's name for a model, such as `greathammerhead`. |
 | link | One radio connection: LE L2CAP, Classic RFCOMM or TCP over Wi-Fi Direct. See [Radios-and-links](Radios-and-links). |
 | PSM | The L2CAP channel number. The glasses publish it in a GATT characteristic. |
@@ -28,6 +31,11 @@ This page defines the terms the wiki uses. Each term has one meaning on every pa
 | COMMAND frame | A two-byte cleartext control frame, such as stream 0 LOST. |
 | block count | Byte 9 of a DATA frame: the number of 16-byte ciphertext blocks, minus one. |
 | pad | The modified PKCS#7 tail on AirShield plaintext. Each pad byte is the pad length plus `0xC0`. |
+| parameters | The encryption parameter bits each side offers in link setup. Glasses offer 31, the band 27. See [Link-setup-and-AirShield](Link-setup-and-AirShield#parameters). |
+| Multikey | Parameter bit 0x04: separate AES and HMAC keys for a direction. |
+| quirks, QCS7 | The quirks mode in link setup. QCS7 (1) changes the HKDF info and the MAC word. See [Link-setup-and-AirShield](Link-setup-and-AirShield#quirks). |
+| MAC word | The 4 bytes ahead of the sequence in every frame MAC: `02 02 00 q`, with `q` the quirks mode. |
+| key hint | A short hash of a public key with a salt, used to name a peer, such as the band in a lease. |
 | channel binding | A 32-byte digest of the handshake values. The trust signature covers it. |
 | EndLinkSetup UUIDs | The scope and lease UUIDs in EndLinkSetup. They must be RFC 4122 version 4. |
 | DataX | The message layer inside AirShield: a 4-byte header, extension tags and a payload. See [DataX-channels](DataX-channels). |
@@ -38,7 +46,8 @@ This page defines the terms the wiki uses. Each term has one meaning on every pa
 | message type | A number that names a message within a service, written "type 2005". |
 | continuation | A DataX message with no service or type tag. It belongs to the last type on its channel. |
 | fragment | The head of a DataX message that runs past the end of an AirShield frame. The rest starts the next frame. |
-| status frame | A DataX message with an error tag and no payload. `0x1000` is success. |
+| OK | DataX status 0. A bare status frame with error id 0 confirms a message or ends a reply. |
+| status frame | A DataX message with an error tag and no payload. `0` is OK. `0x1000` is the svc36 trust result. |
 
 ## Identity
 
@@ -92,15 +101,24 @@ This page defines the terms the wiki uses. Each term has one meaning on every pa
 | NetEvent, evN | An svc15 event with an id, written ev57. See [Assistant-events](Assistant-events). |
 | ev57 | The question from the glasses: transcript, intent, slots and visual context. |
 | VARM | VoiceActionResponseMessage, ev53, the answer struct. |
-| ev60 | The event that carries the text when the glasses speak the answer in their own voice. See [Assistant-voice-and-languages](Assistant-voice-and-languages). |
+| ev60 | MwaVoiceInteractionComplete. It ends every turn, and carries the text when the glasses speak the answer in their own voice. See [Assistant-protocol](Assistant-protocol#ending-a-turn). |
+| ev65 | The glasses' own OCR of a question photo. |
+| segmented message | A svc15 message sent in pieces: a 1002 header and 1003 buffers. |
+| simplified forwarding | The MobileConfig flag the glasses report in ev57 field 30. It decides the order of the answer messages. |
 | use case | Field 5 of START_INTERACTION: 3 is Live AI, 7 is a session turn. |
 | session path | The path set by the flag `session_centric_air_infra`, where the glasses do not speak text from the phone. |
 | attention state | The glasses' assistant state in svc28 field 31: IDLE, WAKE, LISTENING, PROCESSING, RESPONDING. |
-| follow-up | A question after an answer that the glasses send as s0 audio, with no ev57. See [Assistant-follow-ups-and-photos](Assistant-follow-ups-and-photos). |
+| follow-up | A question after an answer. The glasses either open a new turn themselves, or send it as s0 audio with no ev57. See [Assistant-follow-ups-and-photos](Assistant-follow-ups-and-photos). |
 | sub-interaction | A new interaction id the phone opens for a follow-up or a Live AI utterance. |
 | Live AI | A continuous assistant session with the camera on. |
 | language pack | A zip from Meta with the recognition and voices of one language, sent on airship `language_resource`. |
+| feature pack | A zip from Meta that turns on a feature, such as live captions, installed over svc29. See [Firmware](Firmware#resource-packs-on-service-29). |
 
-## Open questions
+## Meta Ray-Ban Display
 
-- None recorded.
+| Term | Meaning |
+|---|---|
+| internet switch | svc41108. The phone tells the Display it is online, which lifts the block on the phone's internet. See [Display-internet](Display-internet). |
+| ICEE frame | The 6-byte head on each IP packet in the svc41111 tunnel. |
+| constellation | Meta's name for its platform of connected devices: the phone, the glasses and the band. The name shows up in the update queries, in svc11004 and in the band's leases. |
+| lease | A claim one device takes on a link or a peer: svc41107 for links and internet, svc150 for the band. |

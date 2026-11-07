@@ -52,9 +52,12 @@ Each table is an FBMobileConfigTable flatbuffer, the layout the glasses' readers
 
 The other fields are empty or zero.
 
-Each meta holds 0 when the slot has a value and 1 when it has none. The phone writes every vector at the full length of its type in the params map, so each slot has a meta. A true bool is the byte 0x80. A false bool is 0x00.
+Each meta holds 0 when the slot has a value and 1 when it has none. The phone writes every vector at the full length of its type in the params map, so each slot has a meta.
 
-Unconfirmed: whether the glasses read a plain 0x01 as false. The phone does not write 0x01.
+> [!WARNING]
+> A bool is bit 7 of its byte. True is the byte 0x80 and false is 0x00. A plain 0x01 reads as false.
+
+Each table needs at least one value. A table with no values is rejected and both tables are cleared. A phone with nothing to send in a table puts a harmless param in it, such as `smartglasses_test_config.test_1` = true in the sessionless table or `smartglasses_test_config_sessioned.gw_test_1` = false in the sessioned one.
 
 Each table sits in a container: the bytes `3c f1 01 08`, a little-endian length of the body plus 10, the body, and the bytes `3c f1`.
 
@@ -70,7 +73,35 @@ The params map gives each param a 64-bit record. These fields are read from it:
 
 ## The zip
 
-The two tables go into one zip. The zip holds the directories `sessionless.data/` and `params.data/`, and the files `sessionless.data/0.mctable` and `params.data/0.mctable`. Its name is `<MMM-dd-yyyy-HH-mm-ss>_<session id>_mobileconfig_params_values.zip`, with the time in UTC. The zip travels as an airship file on namespace `mobileconfig`.
+The two tables go into one zip. The zip holds the directories `sessionless.data/` and `params.data/`, and the files `sessionless.data/0.mctable` and `params.data/0.mctable`. The zip travels as an airship file on namespace `mobileconfig`. Its name is:
+
+```
+<MMM-dd-yyyy-HH-mm-ss>_<session id>_mobileconfig_params_values.zip
+```
+
+| Rule | What happens otherwise |
+|---|---|
+| The name is exactly 88 characters: a 20-character time stamp, `_`, a 36-character session id, then `_mobileconfig_params_values.zip` | Airship drops the file at the offer |
+| The session id is the glasses' MobileConfig session. Glasses that never synced with Meta have none, and any v4 uuid works if the phone keeps using it | The name comes out short and is dropped |
+| The time stamp is newer than the last archive the glasses took | The glasses skip the whole archive without an error |
+
+> [!IMPORTANT]
+> The glasses compare the time stamp in the name with the last one they stored, read in their local time. A phone that writes the stamp in UTC can look hours old to them. Use the later of local time and UTC, and keep each stamp later than the one sent before. "Sent" is not "applied": the next bug report shows whether the values landed.
+
+## Params worth knowing
+
+Most params apply at once. A few make the glasses' assistant restart, such as changes to the voice ids. Glasses set up without Meta's app never get Meta's values and run on the firmware defaults, which can differ from what Meta serves.
+
+| Param | Firmware default | Effect |
+|---|---|---|
+| `assistant_on_sn.simplify_mwa_message_forwarding` | false. Meta serves true | Decides the order of the answer messages. See [Assistant-protocol](Assistant-protocol#the-answer-order) |
+| `assistant_on_sn.default_processing_timeout_s` | 20 | How long the glasses wait for an answer before "Open the Meta AI app". Applies live. Keep it under 60 |
+| `wearables_robusta.demo_enabled` | false | Lets the phone take a photo with a capture intent. See [Device-state-and-build-info](Device-state-and-build-info#capture-intents) |
+| `wearables_ai_phone_call.session_centric_air_infra` | true on some pairs | Sends English turns down the session path. See [Assistant-voice-and-languages](Assistant-voice-and-languages) |
+| `quickclips_on_xn.enabled` | from Meta | Live photos. Without it photos come without a clip |
+| `metaai_mmai_live_enabled`, `enable_mmai_live_session`, `wearables_language_tutor.enabled` | false | Live AI |
+| `hearing_on_sn.cf_enabled` | false | Conversation focus access |
+| `hearing_on_sn.cf_min_<device>_soc_version` and the `min_*_soc_version` strings | -1 | The lowest build that runs conversation focus, per model. -1 means unsupported |
 
 ## What a factory reset does
 
@@ -80,7 +111,6 @@ After a reset, photos came without a clip (capture kind 3073) while `quick_clips
 
 ## Open questions
 
-- Unconfirmed: which params need a restart, and which need a reboot.
+- Unconfirmed: which params need a restart, and which need a reboot, for every param.
 - Unconfirmed: whether the glasses apply every value in a sent pair of tables. The next bug report shows the values they hold.
-- Unconfirmed: whether a pair of empty tables clears both tables on the glasses.
 - Unknown: which gates protect other people or follow regional rules. The flag names are the only evidence.

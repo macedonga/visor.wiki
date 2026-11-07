@@ -1,4 +1,4 @@
-This page covers what the glasses push to the phone about their state and build. That is service 28 (device state), service 100 (build info and serial) and the capture signals on service 2000. Service 22 is covered too, although its messages are not decoded. Serial numbers, Bluetooth addresses and device uuids appear as placeholders: `<serial>`, `AA:BB:CC:DD:EE:FF` and `<device-uuid>`.
+This page covers what the glasses push to the phone about their state and build. That is service 28 (device state, starting apps and capture intents), service 100 (build info and serial), service 22 (the clock and device info) and the capture signals on service 2000. Serial numbers, Bluetooth addresses and device uuids appear as placeholders: `<serial>`, `AA:BB:CC:DD:EE:FF` and `<device-uuid>`.
 
 ## How the state arrives
 
@@ -33,6 +33,9 @@ Service 28 is `smartglasses_appmanager`. The table lists the message types the g
 | 1001 | Glasses to phone | acknowledgement | Two-byte protobuf |
 | 2000 | Phone to glasses | start app | See the start-app section. This is a message type, not service 2000 |
 | 2001 | Glasses to phone | start app response | See the start-app section |
+| 2002 | Phone to glasses | stop app | Same body as start app |
+| 2003 | Glasses to phone | stop app response | Same status codes |
+| 2300 | Phone to glasses | SNIntent | See the capture intents section |
 | 2005 | Glasses to phone | `device_state` | Full snapshot, once after the subscribe |
 | 2006 | Glasses to phone | `device_state_update` | General update, same shape as 2005 |
 | 2007 | Glasses to phone | `battery` | field 1 |
@@ -73,6 +76,8 @@ Service 28 is `smartglasses_appmanager`. The table lists the message types the g
 The mapping from kind to field is inferred from the names.
 
 The fields present in a message decide what it updates. The type number does not choose the fields.
+
+On Meta Ray-Ban Display the snapshot and the updates come wrapped: the body is `HNDeviceState {1: DeviceState}`, so it starts `0a <length>`. Read as a plain DeviceState, the wrapped body gives an empty battery, which reads as 0 percent. A phone tells the two apart by the model from svc100, so it holds svc28 messages until svc100 has answered.
 
 ## Device state fields
 
@@ -140,25 +145,51 @@ The reading follows these steps:
 3. The case is known when 0 is at most the level, and the level is at most the scale.
 4. A percentage applies only when the case is known and the scale is 100.
 
+Meta Ray-Ban Display sends no case in its snapshot. The case comes only as type 2008 pushes while the glasses sit in it, with field 3 the level, field 7 scale 100 and field 2 set while the case is on USB power. A case on its charger goes on charging after the glasses leave, so a level taken while charging goes out of date.
+
 ### Assistant attention
 
 Field 31 holds one enum: `UNKNOWN` (0), `IDLE` (1), `WAKE` (2), `LISTENING` (3), `PROCESSING` (4), `RESPONDING` (5) and `LONG_RUNNING_SESSION_ACTIVATED` (6). Value 6 is unconfirmed. It is unknown whether the glasses send it. The order of the attention values is unknown, so this page has no state diagram for them.
 
 ## Start-app request
 
-The phone starts an app on the glasses before a live stream. It sends service 28 type 2000 with field 1 set to the app id as a varint. The glasses answer on type 2001 with field 1 as a varint status code.
+The phone starts an app on the glasses before a live stream, and for live captions on Meta Ray-Ban Display. It sends service 28 type 2000 StartApp: field 1 the app id as a varint, field 2 an optional policy, and field 3 repeated, one SNIntentData each. Type 2002 StopApp has the same body. The glasses answer on type 2001 or 2003 with field 1 as a varint status code.
 
 | Code | Meaning |
 |---|---|
-| 1 | started |
+| 0 | unknown |
+| 1 | success |
+| 2 | unknown message |
+| 3 | unhandled message |
+| 4 | payload corrupted |
 | 5 | unsupported app |
 | 6 | not enough battery |
 | 7 | thermal throttling |
+| 8 | not enough storage |
 | 9 | start failed |
-| 12 | already running |
+| 10 | stop failed |
+| 11 | not running |
+| 12 | already started |
 | 13 | not enough priority |
+| 14 | charger not connected |
 | 15 | denied by peak power |
-| other | error, not listed here |
+| 16 | power down |
+
+A start answered 12 means the app runs, the same as 1.
+
+SNIntentData is one key and one value: field 1 the key, then the value in the field for its type. Field 2 is a bool, 3 an integer, 4 a double and 5 a string.
+
+## Capture intents
+
+The phone can work the camera as the capture button does. It sends service 28 type 2300 SNIntent: field 1 the action, field 2 repeated SNIntentData. The glasses answer with the camera state on svc28 field 3.
+
+| Action | Data | Effect |
+|---|---|---|
+| `action.robusta.capture` | `com.meta.smartglass.intent.action.LAUNCH_TYPE` = `CAPTURE_EXTRA_LAUNCH_TYPE_PHOTO`, `android.intent.extra.REFERRER_NAME` = `SHORT_BUTTON`, `IS_MODAL` = true | Takes a photo. Works only with the MobileConfig flag `wearables_robusta.demo_enabled` on. With it off, the glasses do not answer |
+| `com.meta.smartglass.app.intent.action.AGENTIC_START_RECORDING` | `capture_type` = `video` or `hyperlapse` | Starts a recording. Any other capture type falls back to video |
+| `com.meta.smartglass.app.intent.action.CLOSE_APP_CAPTURE` | none | Stops the recording |
+
+The flag applies at once, with no restart. See [MobileConfig](MobileConfig).
 
 Before the phone starts an app on a Wi-Fi session, it subscribes to device state. See [Live-stream](Live-stream).
 
@@ -195,11 +226,19 @@ Field 4 is needed for settings. The settings namespace is `<device-uuid>@individ
 
 The strings use ISO-8859-1. Every byte maps to a character, so decoding cannot fail.
 
-## svc22: not decoded
+## svc22: clock and device info
 
-Service 22 is `smartglasses_device_info`. Its messages are flatbuffers, carried by a framework that is not named. The request appears to be a system-info call.
+Service 22 is `smartglasses_device_info`. Its messages are protobuf. The phone sets the glasses' wall clock here, and nothing else sets it. The glasses stamp every capture with that clock, so a pair whose clock falls behind files new captures weeks in the past.
 
-A type 2 message on svc22 is 180 or 198 bytes. The svc100 type 3 answer has the same size. The build and the serial come from svc100, so the svc22 content stays undecoded.
+The phone sends type 1 DeviceInfoRequest on every connect:
+
+| Field | Content |
+|---|---|
+| 1 | Timestamp: field 1 seconds, field 2 nanoseconds |
+| 2 | the phone's time zone id, for example `Europe/Rome` |
+| 3 | a request uuid, 16 bytes |
+
+The glasses answer type 2 DeviceInfoResponse. Field 5 is the status, and absent means success. Other fields carry device info: field 3 the SKU code, fields 14 and 16 the installed language packs, field 21 the bundle serial. Not every field of the response is mapped.
 
 ## svc2000: capture signals
 
@@ -237,5 +276,5 @@ Reference code: [Status.kt](https://github.com/macedonga/visor/blob/main/core/co
 - The start-app status list may not be complete.
 - Whether the pushes come back on the subscribe channel is unconfirmed.
 - The content of the 1001 acknowledgement beyond its size is unknown.
-- The svc22 content and transport are unknown.
+- The full field list of the svc22 response is unknown.
 - Only the `ready` signal on service 2000 is confirmed. The other signal names are unconfirmed.

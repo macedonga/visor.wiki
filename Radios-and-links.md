@@ -51,9 +51,15 @@ Once paired, the phone can hold an LE connection to the bonded glasses without s
 
 The PSM is the protocol service multiplexer of the L2CAP channel. The phone reads it from the characteristic `05acbe9f-6f61-4ca9-80bf-c8bbb52991c0` under the Meta service.
 
-1. The value is a little endian 16-bit word. The phone takes the first word in the range 0x80 to 0xFF. If none is there, it takes the first in 0x01 to 0x7F.
+| Peer | PSM |
+|---|---|
+| Glasses | 128 (0x80) |
+| Neural Band, Ray-Ban Meta Burbank Audio | 129 (0x81) |
+
+1. The value is a list of little endian 16-bit words, for example `00 00 81 00`. The phone takes the first word in the range 0x80 to 0xFF. If none is there, it takes the first in 0x01 to 0x7F.
 2. The phone opens the channel without link encryption. The AirShield layer encrypts the traffic.
-3. L2CAP keeps message boundaries on the air. The phone still reads the socket as a stream and cuts SDUs with the same length rule as RFCOMM. See [Transport-and-framing](Transport-and-framing).
+3. A GATT read on a fresh link can take several seconds. A phone can try PSM 0x80 first and read the characteristic only when the channel is refused.
+4. L2CAP keeps message boundaries on the air. The phone still reads the socket as a stream and cuts SDUs with the same length rule as RFCOMM. See [Transport-and-framing](Transport-and-framing).
 
 ## Classic RFCOMM
 
@@ -132,4 +138,3 @@ Reference code: [BluetoothLeTransport.kt](https://github.com/macedonga/visor/blo
 - Whether the phone's Wi-Fi Direct group address is always the same.
 - Whether the glasses ever send a COMMAND frame over RFCOMM.
 - Whether the 20 MHz width in the join has any effect.
-- Which PSM other models report. Ray-Ban Meta Gen 2 reports 128.

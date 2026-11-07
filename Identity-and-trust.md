@@ -54,10 +54,11 @@ The steps run in this order.
 
 ### Traps
 
-- Each coordinate must be exactly 32 bytes. An integer can carry a leading sign byte, and a short one needs padding on the left. Any width other than 32 bytes is a mistake.
-- The signature must be low in `s`. The phone always folds `s`. Unconfirmed: how the glasses react to a high `s`.
-- Field 1 must be the hash of the 64-byte public key without the `0x04` prefix. A wrong key or a wrong field 1 gives `0x1043`.
-- A bad signature or a bad digest gives `0x1044`. Some other mistakes also give `0x1043`. Which error a given mistake gives is not fully confirmed.
+> [!WARNING]
+> - Each coordinate must be exactly 32 bytes. An integer can carry a leading sign byte, and a short one needs padding on the left. Any width other than 32 bytes is a mistake.
+> - The signature must be low in `s`. The phone always folds `s`. Unconfirmed: how the glasses react to a high `s`.
+> - Field 1 must be the hash of the 64-byte public key without the `0x04` prefix. A wrong key or a wrong field 1 gives `0x1043`.
+> - A bad signature or a bad digest gives `0x1044`. Some other mistakes also give `0x1043`. Which error a given mistake gives is not fully confirmed.
 
 ```mermaid
 flowchart LR

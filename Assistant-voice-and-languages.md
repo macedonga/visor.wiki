@@ -72,6 +72,9 @@ With the flag false, English answers come as use case 0. The glasses speak them 
 
 `assistant_voice_id` names the voice and its language. The language is the part before the dot, so `it_IT.1` is Italian. Third-party voices carry a `3p_` prefix, and they drop notification announcements.
 
+> [!NOTE]
+> A `3p_` voice, such as `3p_ru_RU.0`, is one of Meta's cloud voices. Its turns are session turns (use case 7): the glasses send no ev57 and leave the question to the server's own recognition.
+
 The glasses report their assistant language in message type 1026. The phone uses that language for its answers. The phone's own language is not used for the glasses.
 
 | Locale | Pack suffix | Default voice | Known voice ids |
@@ -93,7 +96,7 @@ The glasses report their assistant language in message type 1026. The phone uses
 | ko_KR | ko_kr | ko_KR.0 | ko_KR.0, ko_KR.1 |
 | zh_CN | zh_cn | zh_CN.0 | zh_CN.0, zh_CN.1 |
 
-English is built in. The other locales need a language pack from Meta.
+English is built in. The other locales need a language pack from Meta. The glasses list their installed packs in the svc22 DeviceInfoResponse, fields 14 and 16.
 
 ## Language packs from Meta
 
@@ -139,7 +142,7 @@ The Italian pack has feature suffix `it_it`. Its default voice is it_IT.1, "Midr
 ## Open questions
 
 - The VARM field 13 `speakRequestVoiceId` is filled in on the own-voice path. The glasses may use only `assistant_voice_id`. Which one applies is unconfirmed.
-- Whether fields 3, 4 and 7 of the fulfillment result in ev60 are needed is unknown.
+- Whether field 4 of the fulfillment result in ev60 is needed is unknown. Fields 3, 7, 8 and 11 are on [Assistant-protocol](Assistant-protocol#ending-a-turn).
 - Spanish has two pack suffixes, es_es and es_us. Which pack Meta serves for each country is not confirmed.
 - Whether the default English voice is en_US.58 or en_US.mai_01 is not confirmed.
 - Whether the session path is on for locales other than English, such as Italian, is not known.

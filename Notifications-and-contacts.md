@@ -2,7 +2,7 @@ The phone mirrors its notifications to the glasses over DataX service 46. It als
 
 ## The notification channel
 
-Service 46 (`sg_wearable_notification`) carries the phone's notifications. The phone sends one message type: type 1, `MT_UPSERT_CHUNK`. The phone sends no removal. The glasses' replies, types 2 and 1027, are not described here.
+Service 46 (`sg_wearable_notification`) carries the phone's notifications. The phone sends two message types: type 1, `MT_UPSERT_CHUNK`, for a new or changed notification, and type 1022 for a removal. The glasses answer with types 2 and 1027, a NotificationResponse `{1 key, 2 package, 3 uuid, 4 type, 5 provider}`.
 
 Each type 1 message holds a ChunkEnvelope:
 
@@ -54,11 +54,34 @@ The native extras (field 13) hold:
 | 1 | Sender id, a phone number |
 | 7 | Thread id |
 | 8 | Thread name |
+| 11 | Sender number |
 | 12 | Sender name |
 
 The mirrored extras (field 14) hold: 1 app name, 2 flags, 3 category, 4 notification key and 6 channel.
 
+A removal, type 1022, holds field 1 the notification key, field 2 the provider and field 6 the uuid of the notification it removes.
+
 The NotificationProvider values are 1 Messenger, 2 WhatsApp, 3 native, 4 Instagram, 7 SMS and 8 mirrored. The name of provider 9 is unconfirmed.
+
+The glasses gate each provider on an app id, sent in field 5. For Messenger and Instagram it is not the package name:
+
+| Provider | App id in field 5 |
+|---|---|
+| 1 Messenger | `com.facebook.messenger` |
+| 2 WhatsApp | `com.whatsapp` |
+| 3 native | `com.android.sms` |
+| 4 Instagram | `com.instagram` |
+
+### Which glasses get which notifications
+
+Glasses without a display get chat messages only: providers 1 to 4. Meta's app mirrors other apps' notifications (type 14, provider 8) only to device types 5 (Meta Ray-Ban Display) and 6.
+
+### Texts on Meta Ray-Ban Display
+
+A text the phone receives reaches the Display as a native message: type 1, provider 3, app id `com.android.sms`, native extras field 7 the SMS thread id and field 11 the sender number. The Display's Messages app drops it without these. It then loads the thread over svc70. See [Display-phone-services](Display-phone-services#texts).
+
+> [!TIP]
+> Build the message from the SMS app's own notification, not from the SMS store. RCS chats arrive that way too, and the SMS store hides them from apps that are not the default SMS app.
 
 ### The media provider setting
 
@@ -141,7 +164,7 @@ Service 1023 (`nabu`) carries telemetry that the Meta app forwards to Meta. No n
 
 ## Open questions
 
-- What the glasses do with a removal (type 1022), and what their replies (types 2 and 1027) carry.
+- What the glasses do with a removal (type 1022) beyond dropping the notification.
 - The name of provider 9.
 - Unknown: whether a glasses with default settings mirrors any notification. The settings that control mirroring are `sg_allow_mirrored_notifications` and `mirrored_notification_app_settings`.
 - Unconfirmed: whether the glasses announce type 14 notifications on other firmware.

@@ -96,7 +96,8 @@ Refuse:
 1. The glasses send type 1 for a namespace the phone declines.
 2. The phone replies with type 7 at once, with the uuid.
 
-The rule is that every accept or refuse ends with a drop on type 7. A refusal is the drop itself. An accepted file ends with the drop that follows the complete. An offer that never gets its drop stalls the glasses' send queue, and every file queued behind it stops too.
+> [!IMPORTANT]
+> Every accept or refuse ends with a drop on type 7. A refusal is the drop itself. An accepted file ends with the drop that follows the complete. An offer that never gets its drop stalls the glasses' send queue, and every file queued behind it stops too.
 
 ## Named transfers
 
@@ -106,8 +107,11 @@ The rule is that every accept or refuse ends with a drop on type 7. A refusal is
 | `bugreport` | Glasses to Phone | Bug report zip, after a request on svc7006 | A phone can accept it |
 | `parfait` | Glasses to Phone | `metadata.json` beside the photos | A phone can refuse it |
 | `telemetry` | Glasses to Phone | Device logs, hundreds of KB, continuously | A phone can refuse it |
-| `mobileconfig` | Phone to Glasses | MobileConfig tables, zipped | Sent over the current link. See [MobileConfig](MobileConfig) |
+| `spaceship` | Glasses to Phone | Health metrics telemetry, every 5 minutes | Not photos. A phone can refuse it |
+| `Sharing` | Glasses to Phone | The photo for a visual question, OCR patches, and photos shared from Meta Ray-Ban Display | The question photo can come before the question. See [Assistant-follow-ups-and-photos](Assistant-follow-ups-and-photos) |
+| `mobileconfig` | Phone to Glasses | MobileConfig tables, zipped | Sent over the current link. The file name must be exactly 88 characters. See [MobileConfig](MobileConfig) |
 | `language_resource` | Phone to Glasses | A language pack zip, named like `it_language_resource.zip` | Sent over Wi-Fi Direct. See [Assistant-voice-and-languages](Assistant-voice-and-languages) |
+| `ota` | Phone to Glasses | A resource pack or a firmware image, under the uuid of the svc29 request | See [Firmware](Firmware#resource-packs-on-service-29) |
 
 ## Sending a file to the glasses
 
@@ -162,10 +166,11 @@ The diagram shows the phone as receiver. The state after a complete is Idle even
 
 ## Traps
 
-- A refusal needs a drop on type 7. An unanswered offer stalls the queue behind it.
-- The uuid is the asset id of a capture file. An offer whose uuid is not in the capture list still needs a reply and a drop.
-- Only the opening frame of a message carries the service id and type. A chunk larger than one AirShield frame spans frames, and its continuations report 0. See [Transport-and-framing](Transport-and-framing).
-- A 4096-byte chunk is 4104 bytes with its header and tag, so it does not fit one 4096-byte AirShield frame. A receiver that rejects the overrun loses the rest of the stream.
+> [!WARNING]
+> - A refusal needs a drop on type 7. An unanswered offer stalls the queue behind it.
+> - The uuid is the asset id of a capture file. An offer whose uuid is not in the capture list still needs a reply and a drop.
+> - Only the opening frame of a message carries the service id and type. A chunk larger than one AirShield frame spans frames, and its continuations report 0. See [Transport-and-framing](Transport-and-framing).
+> - A 4096-byte chunk is 4104 bytes with its header and tag, so it does not fit one 4096-byte AirShield frame. A receiver that rejects the overrun loses the rest of the stream.
 
 Reference code: [Airship.kt](https://github.com/macedonga/visor/blob/main/core/media/src/main/kotlin/com/macedonga/visor/core/media/Airship.kt)
 

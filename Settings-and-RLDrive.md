@@ -100,9 +100,20 @@ A phone that stops after round 1 leaves the sync open on the glasses side. Round
 
 ### Only set values are stored
 
-A read returns only the keys somebody has set. Every other key takes the default from the firmware schema. The current value is the schema default, overlaid with the kv object when one exists. Only kv objects survive a factory reset.
+A read returns only the keys somebody has set. For every other key, the glasses use the value their settings provider seeded at first boot, from its `def_sg_*` resources. That seed can differ from the default in the RLDrive schema. Only kv objects survive a factory reset.
 
-Unconfirmed: whether the schema defaults match the current build. They may come from an older firmware image.
+> [!WARNING]
+> `assistant_enabled` is seeded false at first boot, although the RLDrive schema says true. Reset glasses with no kv object for it run with the assistant off. A phone that wants it on writes it.
+
+## Settings other features depend on
+
+| Setting | Effect |
+|---|---|
+| `cloud_ai_understanding_enabled`, `camera_use_enabled` | Both must be true, or the glasses refuse every question about the view. Meta's "Camera use" switch is the first one |
+| `hatch_enabled` | Must be true for a custom wake word on firmware `72387580112400100` while Meta AI is the assistant. See [Assistant-protocol](Assistant-protocol#custom-wake-words-and-muse) |
+| `capture_aspect_ratio` | 1 marks captures as landscape. The glasses keep the portrait frame, and the phone crops. Applies live |
+| `current_media_provider` | The package of the media app that is playing. See [Notifications-and-contacts](Notifications-and-contacts#the-media-provider-setting) |
+| `assistant_voice_id` | The assistant's voice and language. See [Assistant-voice-and-languages](Assistant-voice-and-languages) |
 
 ### Replicas and versions
 

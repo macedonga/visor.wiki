@@ -1,0 +1,86 @@
+The Meta Neural Band is the wrist band that comes with Meta Ray-Ban Display. It reads hand gestures (EMG) and sends them to the Display. It has its own link to the phone, with the same AirShield and DataX as the glasses, a few differences in link setup, and one RPC service. This page covers the band's link, its ownership, its RPC service, and how it is shared with the Display.
+
+| | Meta Neural Band |
+|---|---|
+| Product id | 1537 |
+| Device type | 4 |
+| Codename | `ceres` |
+| Update device type | `ota.ceres.user` |
+| L2CAP PSM | 129 |
+
+## The link
+
+The band is a bonded LE peer, like the glasses. The phone reads the PSM over GATT (129) and opens an L2CAP channel. Then it runs the same AirShield handshake and svc36 trust as with glasses. See [Link-setup-and-AirShield](Link-setup-and-AirShield). The differences:
+
+| | Glasses | Neural Band |
+|---|---|---|
+| AirShield version, RequestEncryption field 7 | 17 | 17 (0x11) |
+| Parameters | 31 | 27, without Multikey: one HKDF key is both the AES and the HMAC key |
+| Key hint | One | One |
+| Its EndLinkSetup | On 0x8001 | On a channel of its own, 0x9001, with no service tag |
+| Its channel numbers | From 0x0002 | From 0x1001 |
+
+The band also sends svc79 constellation auth trust. The phone answers it with `0xC001`, as it does for glasses.
+
+## Ownership
+
+Change of owner runs over svc36 as for glasses. See [Meta-login-and-ownership](Meta-login-and-ownership). The one difference is in `pair_request`: its `additional_data` must carry `secondary_cert`, the base64 of field 5 of the band's identity response. Glasses leave field 5 empty. Without `secondary_cert`, Meta's `pair` answers HTTP 500.
+
+## svc52822: wireless input
+
+Service 52822 (`wireless_input_service`) is the band's RPC service. Every request is message type 788, wrapped in an RpcRequest. The field of the RpcRequest names the call:
+
+| Field | Call |
+|---|---|
+| 2 | Battery |
+| 3 | Device info |
+| 4 | Stream control |
+| 5 | Configuration, such as handedness (bit 512 and `isLeftHanded`) |
+| 7 | Firmware update |
+| 9 | Bulk transfer |
+| 11 | Gesture acknowledgement |
+| 12 | Bug report |
+| 14 | Uniband |
+
+The band also sends EMG, IMU and gesture events to the phone on this service.
+
+A firmware update runs as follows: the phone gets the image from `FetchSystemUpdates` (device type `ota.ceres.user`) and its key-encryption key from `FetchEncryptedKEKInfoByKEKId`. It installs the key (type 6), sends the file over bulk transfer, then starts, verifies and commits the update.
+
+## Sharing the band with the Display
+
+The Display is the band's central, and the band its peripheral. The phone holds its own band link only while the Display does not need it. The Display asks for the band on service 150 (`conn_device_lease`):
+
+| NotifyLease field | Content |
+|---|---|
+| `peerKeyHint` | Which peer the lease is for |
+| `leaseType` | 1 RELAY, 2 LOW, 3 MED, 4 HIGH |
+
+The phone matches the key hint against the band's key, the `device_ec_public_key` in `additional_data` of Meta's final ownership receipt for the band. It is not the key in the band's certificate. When it matches, the phone answers OK and pauses its own band link while the Display holds any lease other than RELAY.
+
+### Pairing the band to a Display
+
+Service 41109 (`bt_peer_connection`) on the Display pairs a band to it. The sequence:
+
+1. The phone owns the band and has a link to it.
+2. The phone sends GET_BLE_PAIRING_INFO to both the band and the Display.
+3. The phone sends ENABLE_PAIRING_MODE to the band and waits for PAIRING_MODE_READY.
+4. The phone lets go of the band.
+5. The phone sends PAIR to the Display with the band's identity, its advertising address and its key hint. When the band and the Display already list each other, it sends CONNECT instead.
+6. The Display answers PAIRING_EVENT 0 when the band is paired.
+
+The key hint is a 4-byte salt and the first 8 bytes of `SHA-256(SHA-256(public key) || salt)`, where the public key is the 64-byte raw key.
+
+> [!CAUTION]
+> PAIR clears the Display's old bond with a band. A run that fails partway can leave the band paired to nothing.
+
+> [!NOTE]
+> Meta's app skips svc41109 on pairs where its connection manager owns the band, and uses svc150 leases and the constellation manifest instead. The Display still serves svc41109 in full.
+
+Reference code: [Band.kt](https://github.com/macedonga/visor/blob/main/core/protocol/src/main/kotlin/com/macedonga/visor/core/protocol/Band.kt), [GlassesSession.kt](https://github.com/macedonga/visor/blob/main/core/session/src/main/kotlin/com/macedonga/visor/core/session/GlassesSession.kt)
+
+## Open questions
+
+- Most svc52822 bodies beyond the call list.
+- Whether the band's own firmware update flow works end to end from a phone other than Meta's.
+- The full svc41109 message table and its error codes.
+- When the Display asks for each lease type.

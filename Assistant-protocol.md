@@ -17,7 +17,7 @@ Two channels on svc15 carry a registered link:
 | m0 (message) | type 1000 | type 1001 | NetEvents at type 1010, two events at tagged type 0, envelope acks at type 9001 |
 | s0 (stream) | type 5000 | type 5001 | Opus audio: header at type 5002, first message at type 5003, bare continuations, end at type 6000 |
 
-The glasses use their own channel ids for the streams they open. They wrap what they send in type 9000 envelopes.
+The glasses use their own channel ids for the streams they open. They wrap what they send in type 9000 envelopes. Some firmware, such as `13440460044101290` on Ray-Ban Meta Optics, sends types 1010 and 1023 bare instead, with no envelope and no seq to ack. A phone reads a bare 1010 or 1023 the same way as the inner message of an envelope.
 
 ## Bring-up
 
@@ -33,6 +33,22 @@ Without the resources or with them out of order, the glasses decide that no assi
 
 Field 4 of the registration is 2 in every registration. The meaning of that field is unknown.
 
+The glasses' type 1001 answer to the m0 registration names their svc15 protocol version. Over 4 bytes, it is InitChannelResponse `{1 protocolVersion, 2 lifecycleId, 3 connectionId, 4 channelId, 5 warpEnabled}`. Otherwise it is a bare little-endian int. Meta Ray-Ban Display reports 5. The version decides how long messages travel. See [Long messages](#long-messages).
+
+## Long messages
+
+Service 15 has its own way to send a message in pieces: type 1002 SEGMENTED_MESSAGE_HEADER and type 1003 SEGMENTED_MESSAGE_BUFFER.
+
+| Message | Fields |
+|---|---|
+| 1002 header | 1 the inner type, such as 1010, 2 total size, 3 message id |
+| 1003 buffer | 1 bytes, 2 message id, 3 end of message |
+
+The receiver appends the buffers of one message id and, at the end of message, hands the whole to the handler of the inner type. A gap of more than 5 s drops the message.
+
+- The glasses send a large ev57 this way, for example 4431 bytes in 1024-byte pieces after a question with a photo. The header can come inside a 9000 envelope while the buffers come bare.
+- The phone sends a NetEvent whole only when it is 1024 bytes or less, or when the glasses report protocol version 0. Anything longer goes as a 1002 header and 1003 pieces of 1024 bytes. A VARM holds the answer twice, so two or three sentences in some languages pass 1 KB.
+
 ## Continuous responder
 
 The phone reads svc15 messages on the link's reader at all times, whether or not a turn is in progress.
@@ -41,7 +57,8 @@ The phone reads svc15 messages on the link's reader at all times, whether or not
 - An inner type 1010 carries a NetEvent. For ev289 the phone confirms the interaction with ev71, once per interaction id. The glasses wait for that confirmation before they hand over a transcript.
 - ev339 (interaction state) is echoed as ev333 with the same integer fields, sorted by field number.
 - ev57 starts an answer. See the next section.
-- An inner type 1023 (START_INTERACTION) names a use case in field 5. Use case 3 is Live AI. Use case 7 is a session turn.
+- An inner type 1023 (START_INTERACTION) names a use case in field 5. Use case 3 is Live AI. Use case 7 is a session turn. Field 3 is how the turn started, as in ev57 field 11.
+- An inner type 1002 or 1003 is a piece of a long message. See [Long messages](#long-messages).
 - The glasses' type 5002 names the stream id they allocated for an interaction (field 1), with the interaction id in field 2. The phone keeps one id per interaction and falls back to the latest one.
 - Type 5003, or a type 0 message with no tag, on s0 is microphone audio from the glasses. Type 6000 on s0 ends it.
 - Type 5005 reports how much of an answer the glasses decoded. See [The 5005 diagnostic](#the-5005-diagnostic).
@@ -72,6 +89,7 @@ sequenceDiagram
     Glasses->>Phone: ev339 state, mirrored as ev333
     Phone->>Glasses: type 6000 on s0, stream end
     Phone->>Glasses: ev389 and ev392 on m0
+    Phone->>Glasses: ev60, the turn is complete
     Glasses->>Phone: type 5005 decoded bytes and milliseconds
 ```
 
@@ -87,7 +105,8 @@ Each step in order:
 8. The first audio message carries two Opus packets. The VARM (ev53) follows on m0 at type 1010.
 9. The remaining audio goes out as bare DataX messages at real-time pace. The glasses' state change lands here, and the phone mirrors it from the reader.
 10. Type 6000 ends the stream. ev389 and ev392 close the delivery.
-11. The glasses report what they decoded in type 5005.
+11. ev60 ends the turn. See [Ending a turn](#ending-a-turn).
+12. The glasses report what they decoded in type 5005.
 
 ### The ev57 request
 
@@ -96,6 +115,9 @@ The glasses send ev57 as a fulfillment request with the fields below.
 | Field | Content |
 |---|---|
 | 1 | interaction id, string |
+| 11 | invocation method: 1 the wake word, 3 the reply to an answer that asked something, 5 a question after any other answer |
+| 30 | the glasses' `simplify_mwa_message_forwarding` value. See [The answer order](#the-answer-order) |
+| 54 | Meta Ray-Ban Display only: the tools the glasses offer for this turn |
 | 2.1.1 | transcription of the question |
 | 2.4 | visual context: 2.4.3 image uuid, 2.4.4 inline image, 2.4.8 capture handle, 2.4.16 second inline image, 2.4.20 image needed |
 | 2.5 | image capture confirmed |
@@ -113,6 +135,8 @@ Routing on the intent:
 - IN:WAKE_WORD: the glasses close the turn at once. No answer.
 - IN:REPLY_MESSAGE and the cancel intents: a reply-message flow. This page does not cover it.
 - Anything else: the phone answers.
+
+Some questions, such as "what time is it", the glasses answer themselves. Their ev57 then says so, and the phone does not answer.
 
 ## The answer
 
@@ -148,6 +172,35 @@ The phone can send a non-streaming answer and let the glasses speak the text. Th
 
 The glasses then speak the text in the voice named by `assistant_voice_id`. The phone sends ev392 after it.
 
+## Ending a turn
+
+Every turn ends with ev60, streamed answers too. Without it the glasses stay in RESPONDING with the microphone on until the hinge closes, and the next question goes nowhere. After ev60 the glasses log "remote interaction complete".
+
+| ev60 fulfillment result field | Meaning |
+|---|---|
+| 1 | The answer text |
+| 2 | Fulfillment type, 1 server |
+| 3 | requiresAnswer. The glasses open the next turn by themselves, without the wake word |
+| 7, 8 | The answer was already played from the stream. Both false when the glasses speak the text |
+| 11 | shouldSmartFollowUp. The glasses may listen for another question |
+| 27 | onDeviceUxMessage: a card for Meta Ray-Ban Display to draw |
+
+With field 3 or 11 set, the glasses open the next turn themselves. Its StartInteraction field 3 and its ev57 field 11 are 3 after an answer that asked something and 5 after any other.
+
+Session turns and Live AI end the whole session with ev60. The phone does not send one there.
+
+## The answer order
+
+The glasses report `assistant_on_sn.simplify_mwa_message_forwarding` in ev57 field 30. It is false in the firmware and true in Meta's server config, so glasses that never synced MobileConfig with Meta run with it off. See [MobileConfig](MobileConfig).
+
+| Field 30 | What the glasses do with the VARM | Order the phone uses |
+|---|---|---|
+| true | They hold it until ev60 or the audio, then speak | VARM after the first audio message, then ev60 at the end |
+| false | They act on it on arrival and end the turn at once, with nothing spoken | Glasses' voice: ev60 before the VARM. Phone's voice: VARM after the stream end (6000), with ev392 keepalives until then |
+
+> [!WARNING]
+> With field 30 false and the usual order, every answer is silent and nothing reports an error.
+
 Session turns (use case 7) never take this path. On that path the glasses do not speak text the phone sends, so the phone streams audio there. The English case is on [Assistant-voice-and-languages](Assistant-voice-and-languages).
 
 ## Silent faults
@@ -177,12 +230,26 @@ The glasses decode 96 bytes of PCM per millisecond (48 kHz, mono, 16 bit). A com
 
 ## Timing
 
-- The glasses wait 20 s after an ev57 for an answer.
+- The glasses wait `assistant_on_sn.default_processing_timeout_s` for an answer, 20 s by default. The timer starts when the microphone closes, about 0.3 s before ev57 reaches the phone. The value applies live when MobileConfig changes it. A separate watchdog allows 60 s, so keep it under 60.
+- ev392, answering the glasses' ev63 keepalives with `extendTimeout` true, and ev61 partial answers do not extend the wait.
 - Audio pacing is one message of two 20 ms packets every 40 ms.
 
 ## The canned error
 
-When an ev57 gets no answer in time, the glasses speak a fixed line: "Open the Meta AI app on your phone to reconnect". Unconfirmed: the exact trigger for this line.
+When the wait runs out, the glasses stop the turn with reason TIMEOUT_WITH_USER_RECOVERY and speak a fixed line: "Open the Meta AI app on your phone to reconnect". The line adds about 5 s before ev360. ev360 then carries result 95, where a normal turn ends with 12.
+
+## Meta Ray-Ban Display
+
+The Display names its own tools in ev57 field 54, such as volume, brightness, battery, music, apps, maps and the camera. The phone can call one with ev311 `{1 JSON-RPC tools/call}` and gets the result on ev312 with the same JSON-RPC id. ev387 only acknowledges the call.
+
+A device intent the Display understood but left to the server, in ev57 field 55, can go back to it with ev380 `{1 request id, 2 interaction id, 3 the intent}`. The Display answers ev381 `{1 request id, 2 success, 3 message}`.
+
+> [!NOTE]
+> The Display's tools and device intents follow the message tables and are not yet confirmed on a Display.
+
+## Custom wake words and Muse
+
+Firmware `72387580112400100` adds Meta's Muse assistant, also named Hatch. While Meta AI is the assistant, the glasses refuse a custom wake word with "to enable this feature, opt in to Muse in the Meta AI app", unless the setting `hatch_enabled` is true. See [Settings-and-RLDrive](Settings-and-RLDrive).
 
 ## Attention states
 
@@ -215,3 +282,5 @@ Reference code: [Assistant.kt](https://github.com/macedonga/visor/blob/main/core
 - The meaning of the fixed intent IN:GET_WEATHER in ev342.
 - The transitions of the attention states.
 - Whether a second turn on the same link works in every case.
+- Whether an event over 1 KB sent whole is lost, or only slower.
+- Why some firmware sends svc15 events without the 9000 envelope.
