@@ -81,6 +81,9 @@ Most of the protocol fails silently. A wrong byte does not get an error back: th
 > [!WARNING]
 > **The internet state counts only on a channel the phone opens.** On the mirror of the Display's channel it does nothing, and the Display's apps stay off the phone's internet. See [Display-internet](Display-internet#the-gate).
 
+> [!WARNING]
+> **An assistant card needs hideAfterMs,** AssistantTemplate field 10. Without it the Display throws and draws nothing. See [Meta-Ray-Ban-Display](Meta-Ray-Ban-Display#assistant-cards).
+
 > [!NOTE]
 > **svc70 folder names are lowercase.** With `SENT`, a sent text reloads as still sending. See [Display-phone-services](Display-phone-services#texts).
 

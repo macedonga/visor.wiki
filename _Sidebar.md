@@ -54,3 +54,7 @@
 - [Maps and location](Display-maps-and-location)
 - [Internet](Display-internet)
 - [Neural Band](Neural-Band)
+
+#### Apps
+
+- [Device Access Toolkit](Device-Access-Toolkit)

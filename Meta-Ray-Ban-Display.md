@@ -73,6 +73,23 @@ Live captions and translation run on the Display, from a feature pack. The phone
 | 13 | The turn is finished |
 | 3 | Set on speech from a video too, so it does not mean "the wearer" |
 
+## Assistant cards
+
+The assistant draws a card with ev60. Fulfillment result field 27, onDeviceUxMessage, is `{1 list of cards, 2 interaction id}`, and each card is an AssistantTemplate in compact thrift, sent as base64 text. VARM field 24, expectedUxTemplate, tells the glasses a card is coming. See [Ending a turn](Assistant-protocol#ending-a-turn).
+
+| AssistantTemplate field | Value |
+|---|---|
+| 1 | Type: 0 for a simple card, 28 for an A2UI card |
+| 2 | The template: a SimpleTemplate `{1 title}`, or the A2UI JSON |
+| 9 | The text |
+| 10 | hideAfterMs, required |
+
+A simple card shows its title in a scrolling block, under the question.
+
+An A2UI card is a JSON array of messages: `createSurface`, `updateComponents`, `updateDataModel` and `deleteSurface`. One bad message drops the whole card. A component needs an `id` and a `component`, and drawing starts at the component whose id is `root`. The components include Text, Image, Icon, Column, Row, Divider, List, Card, Svg, Spacer and Table. A2UI cards have not been tried from a phone.
+
+A card's actions do not reach the phone. The Display logs a tapped action and drops it; only `go_back` does anything. A card can show content, not take input. For layouts that answer taps, see [Device-Access-Toolkit](Device-Access-Toolkit#display).
+
 ## Services the Display lacks
 
 The health and workout relays answer `0xC001` (service not found) on Display firmware `69951180085500080`: svc23471, svc23472 and svc23478. The image has no app that reads them.
@@ -85,3 +102,4 @@ Reference code: [GlassesSession.kt](https://github.com/macedonga/visor/blob/main
 - What the Display does with the motion activity answer beyond "not driving".
 - Why a svc72 turn carries two pairs of shown text, fields 4 and 5 and fields 10 and 9.
 - When the health and workout relays get a reader on the Display.
+- Whether A2UI cards (AssistantTemplate type 28) draw when the phone sends them in ev60.

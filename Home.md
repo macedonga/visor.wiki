@@ -112,6 +112,12 @@ Each layer carries the one above it as opaque bytes.
 | [Display-internet](Display-internet) | The internet switch, the IP tunnel, fetches, leases and Meta content |
 | [Neural-Band](Neural-Band) | The band's link, ownership, RPC service and sharing with the Display |
 
+**Apps**
+
+| Page | What it covers |
+|---|---|
+| [Device-Access-Toolkit](Device-Access-Toolkit) | Meta's toolkit for other apps: the session, the capabilities, layouts and consent |
+
 ## Conventions
 
 - Where a fact is not confirmed, the page says so in the sentence or in a note. Each page ends with its open questions, and [Open-questions](Open-questions) collects them.

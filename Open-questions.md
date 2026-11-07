@@ -1,4 +1,4 @@
-This page collects what is not known about the protocol. The first section lists the gaps that matter most. The rest copies the open questions of every page, 169 in all.
+This page collects what is not known about the protocol. The first section lists the gaps that matter most. The rest copies the open questions of every page, 176 in all.
 
 > [!NOTE]
 > Each page keeps its own list at its end. This page is rebuilt from those lists, so edit the page, not this one.
@@ -260,6 +260,7 @@ This page collects what is not known about the protocol. The first section lists
 - What the Display does with the motion activity answer beyond "not driving".
 - Why a svc72 turn carries two pairs of shown text, fields 4 and 5 and fields 10 and 9.
 - When the health and workout relays get a reader on the Display.
+- Whether A2UI cards (AssistantTemplate type 28) draw when the phone sends them in ev60.
 
 ### [Display phone services](Display-phone-services)
 
@@ -288,3 +289,14 @@ This page collects what is not known about the protocol. The first section lists
 - Whether the band's own firmware update flow works end to end from a phone other than Meta's.
 - The full svc41109 message table and its error codes.
 - When the Display asks for each lease type.
+
+## Apps
+
+### [Device Access Toolkit](Device-Access-Toolkit)
+
+- Whether the glasses give the App scope to a key in a manifest that a phone other than Meta's made.
+- Whether an app's link can run beside the owner's link.
+- Which sensors back the IMU capability, and where speech is recognised.
+- The svc7009 message types beyond the start request, and the session's errors.
+- The svc6501 message table.
+- The protobuf view tree beside the Bloks bytes.

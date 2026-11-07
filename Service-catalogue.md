@@ -206,8 +206,8 @@ The firmware tables name 276 more services. Nothing more is known about them.
 | 4002 | `0x0fa2` | `helix_orbit_proxy` (new) |
 | 4003 | `0x0fa3` | `helix_holodeck_content_render` (new) |
 | 5000 | `0x1388` | `spatial_data_synchronizer` |
-| 6500 | `0x1964` | `dwa` |
-| 6501 | `0x1965` | `dat_app_tools` (new) |
+| 6500 | `0x1964` | `dwa`: see [Device-Access-Toolkit](Device-Access-Toolkit) |
+| 6501 | `0x1965` | `dat_app_tools` (new): see [Device-Access-Toolkit](Device-Access-Toolkit) |
 | 6848 | `0x1ac0` | `media_control` |
 | 6849 | `0x1ac1` | `gallery_sync` |
 | 6850 | `0x1ac2` | `feather` |
@@ -220,7 +220,7 @@ The firmware tables name 276 more services. Nothing more is known about them.
 | 7005 | `0x1b5d` | `hypernova_retail_demo` |
 | 7007 | `0x1b5f` | `kwaltz_constellation_connector` |
 | 7008 | `0x1b60` | `on_device_capture` |
-| 7009 | `0x1b61` | `remote_session_service` |
+| 7009 | `0x1b61` | `remote_session_service`: see [Device-Access-Toolkit](Device-Access-Toolkit) |
 | 7010 | `0x1b62` | `pro_camera` |
 | 7011 | `0x1b63` | `active_glasses_demo` |
 | 7020 | `0x1b6c` | `onboarding` |
