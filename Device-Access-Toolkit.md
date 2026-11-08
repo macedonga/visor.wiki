@@ -1,7 +1,7 @@
 Meta's Device Access Toolkit (DAT) lets a phone app other than Meta's use the glasses. The app opens a link of its own to the glasses, with a key of its own. On the glasses a Meta-signed broker app, the DWA, does the work for it. This page describes the services that carry a DAT session.
 
 > [!NOTE]
-> The app's link, the session, the forwarded gestures, and the Display and IMU capabilities work on Meta Ray-Ban Display from a phone other than Meta's, with a manifest that phone made. The other capabilities follow their message tables; see [Open questions](#open-questions).
+> The app's link, the session, the forwarded gestures, and the Display, IMU and Input capabilities work on Meta Ray-Ban Display from a phone other than Meta's, with a manifest that phone made. The other capabilities follow their message tables; see [Open questions](#open-questions).
 
 ## The app's link
 
@@ -145,7 +145,24 @@ The IMU capability needs the DWA, so the screen shows it. The glasses' own senso
 
 ### Input
 
-`InputStartRequest {1 sources, 2 consume back}`. Events are navigation, select, back, the action button, a capture-button press and a Neural Band drag with x, y, dx and dy.
+After AddCapability(6), the phone sends `InputRequestPayload {1 InputStartRequest {1 packed sources, 2 consume_back}}`. The sources are 1 touchpad, 2 Neural Band, 3 capture button, 4 action button and 5 Neural Band drag.
+
+Events come as `InputEventPayload {1 InputDataEvent {1 repeated InputEvent}}`:
+
+| InputEvent field | Content |
+|---|---|
+| 1 | Source, as above |
+| 2 | Timestamp, ms |
+| 3 | Nav `{1 direction}`: 1 up, 2 down, 3 left, 4 right |
+| 4 | Select, empty |
+| 5 | Back, empty |
+| 6 | Button `{1 type}`: 1 action |
+| 7 | Capture `{1 press}`: 1 short, 2 hold, 3 double |
+| 8 | Drag `{1 action, 2 x, 3 y, 4 dx, 5 dy}`: action 1 down, 2 move, 3 up; the rest are floats |
+
+The DWA sends them only while it is in the foreground. On the Display an index-finger pinch of the band comes as a drag from down to up and then a select, while the session's SessionInput gives the same pinch as a tap. A band swipe comes as a nav.
+
+`consume_back` decides whether the DWA hands back to the app. On the Display it does not stop the system: the band's back, a middle-finger tap, goes to the Display's own input filter as a system back, the window manager removes the DWA's task, and the session ends with type 5.
 
 ### Stream and capture
 
@@ -168,6 +185,7 @@ The DWA admits a developer-mode session only when the store grants `android.perm
 - Which sensors back the IMU capability, and where speech is recognised.
 - The svc7009 pause and resume messages, types 6 and 7, and the session's errors.
 - Whether touchpad swipes are forwarded.
+- Whether any setting lets the DWA keep the band's back on the Display.
 - How a video reaches a layout. Meta's toolkit streams it apart from the Bloks tree, with credits and acknowledgements.
 - The svc6501 message table.
 - The protobuf view tree beside the Bloks bytes.

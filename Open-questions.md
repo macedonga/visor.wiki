@@ -1,4 +1,4 @@
-This page collects what is not known about the protocol. The first section lists the gaps that matter most. The rest copies the open questions of every page, 182 in all.
+This page collects what is not known about the protocol. The first section lists the gaps that matter most. The rest copies the open questions of every page, 183 in all.
 
 > [!NOTE]
 > Each page keeps its own list at its end. This page is rebuilt from those lists, so edit the page, not this one.
@@ -299,6 +299,7 @@ This page collects what is not known about the protocol. The first section lists
 - Which sensors back the IMU capability, and where speech is recognised.
 - The svc7009 pause and resume messages, types 6 and 7, and the session's errors.
 - Whether touchpad swipes are forwarded.
+- Whether any setting lets the DWA keep the band's back on the Display.
 - How a video reaches a layout. Meta's toolkit streams it apart from the Bloks tree, with credits and acknowledgements.
 - The svc6501 message table.
 - The protobuf view tree beside the Bloks bytes.
