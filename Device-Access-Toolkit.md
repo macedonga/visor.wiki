@@ -119,7 +119,7 @@ A node is `{chr(style): {chr(key): value}}`. Its children are under key 32, its 
 
 - **Text** uses the font `optimistic-iris-hd-700` at 40 or 48 sp for headings and `optimistic-iris-sd-400` at 28 or 36 sp for body text, in `#FFFFFF` or `#CFD3D9`. A button is 88 dp tall.
 - **An image** is a string under key 41: an `https://` URL, a `data:image/jpeg;base64,...` or `data:image/png;base64,...` URI of at most 600 pixels a side, or an icon as `drawable://<name>_filled_32` or `drawable://<name>_outline_32`.
-- **A video** is a URL, in `DisplayRequestPayload` field 4 (video view). Field 7 stops it.
+- **A video** is a URL, in `DisplayRequestPayload {4 video_view {1 uri}}`, `http` or `https`. The DWA fetches it through the phone's internet and plays it alone on the screen, in place of any layout. `{7 video_stop}` stops it. Its progress comes back as `DisplayEventPayload {2 video_event {1 type: 1 started, 2 ended, 3 stopped, 4 error; 2 error: 1 invalid URL, 2 already playing, 3 playback failed, 4 invalid dimensions}}`. A 10-second 320x176 MP4 started about 8 s after the request and ended 10 s later.
 - **A click target** gets an id and the script `(jl9 "<id>")`, under key 45 on a Flexbox or key 65 on a Button. A click comes back as a DwaEvent: `DisplayEventPayload {1 DisplayEvent {1 ClickEvent {1 identifier}}}`.
 
 `DisplayRequestPayload` also has a protobuf view tree beside the Bloks bytes, and start and stop messages with fade or slide transitions.
@@ -186,6 +186,6 @@ The DWA admits a developer-mode session only when the store grants `android.perm
 - The svc7009 pause and resume messages, types 6 and 7, and the session's errors.
 - Whether touchpad swipes are forwarded.
 - Whether any setting lets the DWA keep the band's back on the Display.
-- How a video reaches a layout. Meta's toolkit streams it apart from the Bloks tree, with credits and acknowledgements.
+- Whether the DWA takes a video sent as raw chunks: `VideoStreamStartRequest` and `VideoDataChunk` exist in the messages, and Meta's toolkit never sends them.
 - The svc6501 message table.
 - The protobuf view tree beside the Bloks bytes.

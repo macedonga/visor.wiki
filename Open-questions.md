@@ -300,7 +300,7 @@ This page collects what is not known about the protocol. The first section lists
 - The svc7009 pause and resume messages, types 6 and 7, and the session's errors.
 - Whether touchpad swipes are forwarded.
 - Whether any setting lets the DWA keep the band's back on the Display.
-- How a video reaches a layout. Meta's toolkit streams it apart from the Bloks tree, with credits and acknowledgements.
+- Whether the DWA takes a video sent as raw chunks: `VideoStreamStartRequest` and `VideoDataChunk` exist in the messages, and Meta's toolkit never sends them.
 - The svc6501 message table.
 - The protobuf view tree beside the Bloks bytes.
 
