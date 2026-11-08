@@ -141,7 +141,17 @@ The IMU capability needs the DWA, so the screen shows it. The glasses' own senso
 
 ### Speech
 
-`SpeechStartRequest {}` has no fields. The answer names the locale. Then each event carries the text, whether it is final, and a confidence. No audio reaches the phone.
+After AddCapability(4), the phone sends `SpeechRequestPayload {1 speech_start {}}`, or `{2 speech_stop {}}` to end it. The answer is `SpeechResponsePayload {1 speech_start {1 started, 2 locale}}`: the toolkit app hears in the Display's own language. No audio reaches the phone.
+
+Events come as `SpeechEventPayload {1 SpeechEvent}`, with one of:
+
+| Field | Event |
+|---|---|
+| 1 | Transcription `{1 text, 2 is_final, 3 confidence (float)}`. Partial texts come with `is_final` false |
+| 2 | Error `{1 code, 2 message}`. Code -2 is a completion, from older firmware |
+| 3 | Completion `{}`: the utterance ended, and recognition stops |
+
+Recognition runs one utterance per start, as in DAT: a phone that wants more sends `speech_start` again after the completion. The toolkit app must be on the screen while it listens.
 
 ### Input
 
