@@ -87,5 +87,5 @@ A whole sentence of several hundred characters plays as sent. The daemon refuses
 - The units of the gyroscope and magnetometer values.
 - The rates the daemon accepts, and its other sensors and channels.
 - Whether Ray-Ban Meta Gen 2 serves the same messages.
-- The configuration keys beyond these. The daemon also names `activity_classifier`, `heading`, `touchpad`, `gps`, `camera`, `highres_camera`, `audio` and `acoustic_dondoff`.
+- The configuration keys beyond these. The daemon also names `activity_classifier`, `heading`, `touchpad`, `gps`, `camera`, `highres_camera`, `audio` and `acoustic_dondoff`. With `heading`, `activity_classifier`, `touchpad` and `acoustic_dondoff` enabled, a subscribe to them answers "Some channels unavailable": they may only record to files, which PULL_DATA fetches.
 - The longest text the speech provider takes, and whether it speaks other languages than the glasses' own.
