@@ -1,4 +1,4 @@
-This page collects what is not known about the protocol. The first section lists the gaps that matter most. The rest copies the open questions of every page, 181 in all.
+This page collects what is not known about the protocol. The first section lists the gaps that matter most. The rest copies the open questions of every page, 182 in all.
 
 > [!NOTE]
 > Each page keeps its own list at its end. This page is rebuilt from those lists, so edit the page, not this one.
@@ -42,7 +42,6 @@ This page collects what is not known about the protocol. The first section lists
 
 ### [Radios and links](Radios-and-links)
 
-- How a link switch message, type 4128, behaves on the glasses.
 - Whether the LE connection priority changes the throughput.
 - Whether the Classic address stays the same across pairings and the LE address rotates on each.
 - Whether the phone's Wi-Fi Direct group address is always the same.
@@ -172,6 +171,8 @@ This page collects what is not known about the protocol. The first section lists
 - Unconfirmed: whether the INTERNAL_ERROR after a firmware restart is the same channel retry as a rejoin, or a second cause.
 - The effect of SetSessionInfo (0x1009) on a join is unknown. The phone does not send it.
 - Unconfirmed: whether the group-owner address is 192.168.49.1 on every phone.
+- Whether the glasses move the session to a ready Wi-Fi link by themselves, for example when Bluetooth weakens.
+- What happens to a switched session when the Wi-Fi link drops: whether the glasses fall back to Bluetooth by themselves.
 
 ### [Live stream](Live-stream)
 
@@ -304,7 +305,7 @@ This page collects what is not known about the protocol. The first section lists
 
 ### [Motion sensors](Motion-sensors)
 
-- The units of the values.
+- The units of the gyroscope and magnetometer values.
 - The rates the daemon accepts, and its other sensors and channels.
 - Whether Ray-Ban Meta Gen 2 serves the same messages.
 - The configuration keys beyond these.

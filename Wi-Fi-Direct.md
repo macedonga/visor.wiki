@@ -17,8 +17,10 @@ Service 10 is ATC LinkManager2. It moves the glasses onto a network. It needs a 
 | 0x1010 | JoinAccessPoint | phone to glasses | Puts the glasses on the phone's group |
 | 0x1011 | JoinAccessPointResult | glasses to phone | Status, address and port |
 | 0x1012 | LeaveAccessPoint | phone to glasses | Sent before the group goes, empty body |
+| 0x1015 | SwitchLink | both | `{1 target}`: moves only the receiving side. See [Switching links without a reset](#switching-links-without-a-reset) |
 | 0x101c | SetWifiProperties | phone to glasses | See [SetWifiProperties](#setwifiproperties) |
 | 0x101d | SetWifiPropertiesResult | glasses to phone | Status, 0 is OK |
+| 0x1020 | SwitchTransportLink | both | `{1 target}`: moves the session to the named link. See [Switching links without a reset](#switching-links-without-a-reset) |
 
 JoinWifiDirectGroup (0x100b) fails with status 3 (JOIN_FAILED). The phone uses JoinAccessPoint instead.
 
@@ -32,12 +34,10 @@ The other types, by name:
 | 0x1007, 0x1008 | DESTROY_WIFI_DIRECT_NETWORK, and its result |
 | 0x1009 | SetSessionInfo |
 | 0x100b to 0x100e | JOIN_WIFI_DIRECT_GROUP, LEAVE_WIFI_DIRECT_GROUP, each with a result |
-| 0x1015 | SWITCH_LINK |
 | 0x1016 | END_WIFI_SESSION |
 | 0x1017 to 0x1019 | SOFT_AP_CLIENT_CONNECTED, SOFT_AP_CLIENT_DISCONNECTED, SOFT_AP_CLIENT_ADDRESS_UPDATED |
 | 0x101a, 0x101b, 0x101e | MANIFEST_FILE_TRANSFER_DATA, _DONE, _COMPLETE |
 | 0x101f | SET_MANIFEST_AUTHORITY_KEY |
-| 0x1020 | SWITCH_TRANSPORT_LINK |
 | 0x1021 | CREATE_WIFI_DIRECT_NETWORK_RESULT |
 | 0x1022, 0x1023 | SET_BTC_CONNECTION_MODE, and its result |
 | 0x1024 to 0x1031 | NAN and Wi-Fi Aware |
@@ -124,7 +124,7 @@ DestroySoftApNetwork (0x1002) closes the network. The glasses also close it on t
 
 ## Switch from Bluetooth to Wi-Fi
 
-The phone starts the group, asks for the join over Bluetooth, connects TCP, and only then pauses Bluetooth.
+The phone starts the group, asks for the join over Bluetooth, connects TCP, and only then pauses Bluetooth. This opens a new session on TCP, and the glasses reset every DataX channel. To keep the channels, switch links instead: see [Switching links without a reset](#switching-links-without-a-reset).
 
 ```mermaid
 sequenceDiagram
@@ -157,9 +157,50 @@ Going back to Bluetooth:
 2. The phone stops the TCP session and removes the group, or leaves the glasses' network.
 3. The phone resumes the Bluetooth session.
 
+## Switching links without a reset
+
+A session can run on two links at once and move its traffic from one to the other: Bluetooth to Wi-Fi and back. Every DataX channel and every stream stays open, so a motion stream or a download carries on across the move. This is how Meta's app moves to Wi-Fi for a lease.
+
+```mermaid
+sequenceDiagram
+    participant Phone
+    participant Glasses
+    Phone->>Glasses: 0x1010 JoinAccessPoint over Bluetooth
+    Glasses-->>Phone: 0x1011 status 1, address, port
+    Phone->>Glasses: TCP: AirShield handshake and trust
+    Phone->>Glasses: TCP: EndLinkSetup, state READY
+    Glasses-->>Phone: TCP: EndLinkSetup, not answered
+    Phone->>Glasses: Bluetooth: 0x1020 SwitchTransportLink on a new channel
+    Glasses-->>Phone: Bluetooth: 0x1020 SwitchTransportLink
+    Note over Phone,Glasses: traffic on TCP from now on, Bluetooth kept
+```
+
+1. The glasses join the network as for any Wi-Fi job, and the phone connects TCP. The Bluetooth session stays up.
+2. On the TCP link the phone runs the AirShield handshake and trust as usual, then sends EndLinkSetup with state 0, READY. The glasses answer with their own EndLinkSetup. The phone does not acknowledge it.
+3. The glasses add the TCP link to the phone's session as a switchable link. They file it under the link UUIDs of the two EndLinkSetups, field 3. See [Link-setup-and-AirShield](Link-setup-and-AirShield#endlinksetup-message-type-0x1000-channel-0x8001).
+4. On the Bluetooth link the phone sends SwitchTransportLink, type 0x1020, `{1 target}`: its own link UUID for the TCP link. It goes on a new svc10 channel, and then the phone sends nothing more.
+5. The glasses move their receiving side to the TCP link, flush the Bluetooth one, answer with a SwitchTransportLink on Bluetooth that names their link UUID, and send on TCP from then on.
+6. Once their switch arrives, the phone reads TCP and sends on TCP.
+
+The way back is the same switch, named with the phone's link UUID for the Bluetooth link and sent on TCP. The phone then closes TCP. Both moves take about a second at most.
+
+SwitchLink, type 0x1015, moves only the glasses' receiving side, and the glasses answer it with nothing. A SwitchLink that names a link they do not know makes them create an empty placeholder and receive from it, which cuts the session off.
+
+> [!CAUTION]
+> **The cipher stays with the session.** After the move, both sides go on sealing and opening with the first link's cipher, its sequence and its IV chain, on the new link. The new link's own keys carry only its handshake, trust and EndLinkSetup. See [AirShield-frames-and-ciphers](AirShield-frames-and-ciphers#the-cipher-across-links).
+
+> [!WARNING]
+> **Send the switch on a new channel.** The glasses watch the raw stream for an opening frame tagged with service 10 and type 0x1020. A switch on a channel opened earlier carries no service tag: they wait 2 s for it, give up, and move half way.
+
+> [!WARNING]
+> **Do not acknowledge a READY link's EndLinkSetup.** The glasses drop the link's own cipher at once. The acknowledgement waits on the link and, once the session moves there, fails under the session's cipher, and the glasses close the link.
+
+> [!WARNING]
+> **Send nothing between the two switch messages.** A frame on the old link after the switch, or on the new one before the glasses have moved, reaches a path they are clearing.
+
 ## One session at a time
 
-The glasses hold one AirShield session across all their links. A new session closes the old one.
+The glasses hold one AirShield session per peer across all their links. A new session, one whose EndLinkSetup says MAIN, closes the old one. A link whose EndLinkSetup says READY joins the session instead, as above.
 
 An RFCOMM session that reaches READY while an LE session is ready closes the LE session within 50 ms. Each retry repeats this. A Wi-Fi session closes the LE session. An LE reconnect then closes the Wi-Fi session in the middle of a transfer.
 
@@ -209,3 +250,5 @@ Reference code: [Wifi.kt](https://github.com/macedonga/visor/blob/main/core/medi
 - Unconfirmed: whether the INTERNAL_ERROR after a firmware restart is the same channel retry as a rejoin, or a second cause.
 - The effect of SetSessionInfo (0x1009) on a join is unknown. The phone does not send it.
 - Unconfirmed: whether the group-owner address is 192.168.49.1 on every phone.
+- Whether the glasses move the session to a ready Wi-Fi link by themselves, for example when Bluetooth weakens.
+- What happens to a switched session when the Wi-Fi link drops: whether the glasses fall back to Bluetooth by themselves.

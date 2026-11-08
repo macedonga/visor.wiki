@@ -107,7 +107,7 @@ A LinkLeaseRequest names the link it wants in one of four fields. Meta's app rea
 The Display asks for a medium lease on every connection. Meta's app grants it with OK when it does not lease Bluetooth Classic.
 
 > [!WARNING]
-> A medium lease does not ask for Wi-Fi. A phone that moves the session to Wi-Fi for it drops the LE link, and the Display resets every DataX channel.
+> A medium lease does not ask for Wi-Fi. A phone that reopens the session on Wi-Fi for it drops the LE link, and the Display resets every DataX channel. For a lease that does ask for Wi-Fi, switch links to keep the channels: see [Wi-Fi-Direct](Wi-Fi-Direct#switching-links-without-a-reset).
 
 Bluetooth LE gives the tunnel about 40 KB/s. Heavy traffic needs the Display's own Wi-Fi or a link lease.
 

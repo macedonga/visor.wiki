@@ -37,7 +37,7 @@ This page defines the terms the wiki uses. Each term has one meaning on every pa
 | MAC word | The 4 bytes ahead of the sequence in every frame MAC: `02 02 00 q`, with `q` the quirks mode. |
 | key hint | A short hash of a public key with a salt, used to name a peer, such as the band in a lease. |
 | channel binding | A 32-byte digest of the handshake values. The trust signature covers it. |
-| EndLinkSetup UUIDs | The scope and lease UUIDs in EndLinkSetup. They must be RFC 4122 version 4. |
+| EndLinkSetup UUIDs | The stream and link UUIDs in EndLinkSetup. They must be RFC 4122 version 4. A link switch names a link by its link UUID. |
 | DataX | The message layer inside AirShield: a 4-byte header, extension tags and a payload. See [DataX-channels](DataX-channels). |
 | channel | A numbered DataX conversation that carries one service. |
 | originator bit | Bit 15 of a channel id. It is set on frames from the side that opened the channel. |

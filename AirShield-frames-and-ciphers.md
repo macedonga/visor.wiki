@@ -118,6 +118,10 @@ A relay sub-stream copies the keys and starts its sequence at 0. Unconfirmed: wh
 > [!WARNING]
 > The send path takes a lock, so the IV and the sequence move in step. Two writers at once would corrupt every later frame in both directions, with no error.
 
+### The cipher across links
+
+The cipher belongs to the session, not to the link. When the session moves to a second link, both sides go on with the first link's cipher there: its keys, its sequence and its IV chain carry on as if the frames still crossed the first link. The second link's own keys, from its own handshake, carry only its trust exchange and EndLinkSetup. So the reader opens the frames of both links in the order they were sealed, with one cipher. See [Wi-Fi-Direct](Wi-Fi-Direct#switching-links-without-a-reset).
+
 ## Sending one message
 
 This flowchart shows how the phone turns one DataX SDU into a frame. The IV and the sequence advance only after the frame is built.

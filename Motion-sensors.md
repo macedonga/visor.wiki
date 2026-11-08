@@ -64,11 +64,11 @@ A batch is `{1 repeated channel samples}`:
 | 3 | The values, packed little endian doubles |
 | 4 | Values per sample, 3 for these channels |
 
-The accelerometer and the gyroscope share their timestamps. The magnetometer keeps times of its own. The glasses send no orientation: a phone that wants one fuses the three sensors, for example with Madgwick's filter.
+The accelerometer reads m/s^2: about 9.8 on the axis that points down. The accelerometer and the gyroscope share their timestamps. The magnetometer keeps times of its own. The glasses send no orientation: a phone that wants one fuses the three sensors, for example with Madgwick's filter.
 
 ## Open questions
 
-- The units of the values.
+- The units of the gyroscope and magnetometer values.
 - The rates the daemon accepts, and its other sensors and channels.
 - Whether Ray-Ban Meta Gen 2 serves the same messages.
 - The configuration keys beyond these.

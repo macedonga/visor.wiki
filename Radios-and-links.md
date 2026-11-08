@@ -116,7 +116,7 @@ Band and width. A 5 GHz group at 80 MHz crashes the glasses' Wi-Fi firmware with
 
 ## One session at a time
 
-The glasses hold one AirShield session per peer across all three paths. A new session from the same peer closes the old one. An app's own link authenticates with the app's key, so the glasses count it as another peer and keep it beside the owner's link. See [Device-Access-Toolkit](Device-Access-Toolkit#the-apps-link).
+The glasses hold one AirShield session per peer across all three paths. A new session from the same peer closes the old one. A second link set up as READY joins the session instead, and the session can move onto it: see [Wi-Fi-Direct](Wi-Fi-Direct#switching-links-without-a-reset). An app's own link authenticates with the app's key, so the glasses count it as another peer and keep it beside the owner's link. See [Device-Access-Toolkit](Device-Access-Toolkit#the-apps-link).
 
 - On Ray-Ban Meta Gen 2, a second session over RFCOMM opened while an L2CAP session was ready. The glasses closed the LE session within 50 ms, and every retry did the same. The newest session wins.
 - On Ray-Ban Meta Gen 2, a Wi-Fi import session closed the LE session. The LE reconnect then closed the Wi-Fi session mid-transfer, and the rest of the queue was lost.
@@ -124,15 +124,12 @@ The glasses hold one AirShield session per peer across all three paths. A new se
 
 So the phone pauses the Bluetooth session while a Wi-Fi import or live view runs, and resumes it after.
 
-Type 4128 is a link-switch message used by Meta's own app. Its effect is unknown.
-
 ## Reference code
 
 Reference code: [BluetoothLeTransport.kt](https://github.com/macedonga/visor/blob/main/core/transport/src/main/kotlin/com/macedonga/visor/core/transport/BluetoothLeTransport.kt), [BluetoothRfcommTransport.kt](https://github.com/macedonga/visor/blob/main/core/transport/src/main/kotlin/com/macedonga/visor/core/transport/BluetoothRfcommTransport.kt), [TcpTransport.kt](https://github.com/macedonga/visor/blob/main/core/transport/src/main/kotlin/com/macedonga/visor/core/transport/TcpTransport.kt), [Constants.kt](https://github.com/macedonga/visor/blob/main/core/protocol/src/main/kotlin/com/macedonga/visor/core/protocol/Constants.kt)
 
 ## Open questions
 
-- How a link switch message, type 4128, behaves on the glasses.
 - Whether the LE connection priority changes the throughput.
 - Whether the Classic address stays the same across pairings and the LE address rotates on each.
 - Whether the phone's Wi-Fi Direct group address is always the same.

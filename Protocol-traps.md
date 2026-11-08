@@ -23,6 +23,15 @@ Most of the protocol fails silently. A wrong byte does not get an error back: th
 > [!WARNING]
 > **One session at a time.** A new AirShield session on any radio closes the old one. Pause the Bluetooth session while Wi-Fi runs. See [Radios-and-links](Radios-and-links#one-session-at-a-time).
 
+> [!CAUTION]
+> **A switched session keeps the first link's cipher.** On the new link both sides seal and open with it; the new link's own keys end with its setup. See [Wi-Fi-Direct](Wi-Fi-Direct#switching-links-without-a-reset).
+
+> [!WARNING]
+> **Send a link switch on a new svc10 channel, and send nothing until the glasses' switch comes.** Without the service tag they wait 2 s and move half way. A frame between the two switches reaches a path they are clearing. See [Wi-Fi-Direct](Wi-Fi-Direct#switching-links-without-a-reset).
+
+> [!WARNING]
+> **Do not acknowledge the EndLinkSetup of a link set up as READY.** The acknowledgement fails under the session's cipher once the session moves there, and the glasses close the link. See [Wi-Fi-Direct](Wi-Fi-Direct#switching-links-without-a-reset).
+
 ## DataX
 
 > [!WARNING]

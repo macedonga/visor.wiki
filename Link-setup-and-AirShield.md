@@ -76,9 +76,9 @@ The glasses also send fields 7 and 8, phased link setup support and a supported 
 
 | Field | Type | Value | Notes |
 |---|---|---|---|
-| 1 | varint | 1 | The link's state: 1 MAIN, the link to use now, or 0 READY, a link kept ready to switch to. The phone sends 1 on every connect |
-| 2 | bytes, 16 | scope UUID | The sender's UUID for this link. RFC 4122 version 4, see below |
-| 3 | bytes, 16 | lease UUID | RFC 4122 version 4, see below. Meta's app leaves it out |
+| 1 | varint | 1 | The link's state: 1 MAIN, the link to use now, or 0 READY, a link that joins the session beside the main one. The phone sends 1 on every connect |
+| 2 | bytes, 16 | stream UUID | The sender's UUID for the link's root stream. RFC 4122 version 4, see below |
+| 3 | bytes, 16 | link UUID | The sender's UUID for the link. The glasses file the link under both sides' link UUIDs, and a switch names the link by it. RFC 4122 version 4. Meta's app leaves it out |
 
 Field 4 is a map of user data. The phone leaves it out.
 
@@ -204,7 +204,7 @@ Unconfirmed: whether the official app signs the same value.
 
 ## EndLinkSetup and the UUID rule
 
-The phone sends EndLinkSetup after trust. Its scope UUID and lease UUID must both be RFC 4122 version 4 UUIDs. The glasses check the two UUIDs with `atc::UUID::valid()`, which tests:
+The phone sends EndLinkSetup after trust. Its stream UUID and link UUID must both be RFC 4122 version 4 UUIDs. The glasses check the two UUIDs with `atc::UUID::valid()`, which tests:
 
 - `(b[6] & 0xf0) == 0x40`
 - `(b[8] & 0xc0) == 0x80`
@@ -230,6 +230,8 @@ The glasses send their own EndLinkSetup on channel 0x8001 after ours. The Neural
 ```
 
 That is 8 bytes of plaintext. It is padded to 16 bytes and sealed, so the frame on the wire is 26 bytes. The glasses emit a stream-0 LOST about 1 ms after an unanswered EndLinkSetup.
+
+On a link set up as READY the phone does not answer: see [Wi-Fi-Direct](Wi-Fi-Direct#switching-links-without-a-reset).
 
 ## Protocol phases
 
