@@ -118,7 +118,7 @@ Some Display screens come from Meta's servers by way of the phone, which runs th
 | Service | What it carries |
 |---|---|
 | svc43 `smartglasses_graphql_query` | Bloks screens for System UI, Utilities and AI History. A component request (type 9) or action (type 11) names an app id and its params. The phone runs Meta's persisted query and answers the bundle, gzipped, on type 10 or 12. Errors end with status `0xC004` |
-| svc9002 | The home screen's panels. Type 1 asks which panels are on and type 2 answers PanelInfo `{1 id, 2 name, 3 ttl s, 4 renderer, 5 data provider, 6 cache policy}`. Type 0 opens one, and types 3 and 4 prewarm. The Briefing panel, id 30, holds Meta's glanceable cards: weather, sports and stocks |
+| svc9002 | The home screen's panels. Type 1 asks which panels are on and type 2 answers PanelInfo `{1 id, 2 name, 3 ttl s, 4 renderer, 5 data provider, 6 cache policy}`. Type 0 opens one, and types 3 and 4 prewarm. The Briefing panel, id 30, holds Meta's glanceable cards: weather, sports and stocks. See [Briefing-panel](Briefing-panel) |
 | svc89 `wearables_whatsapp_linking` | Meta account linking. Type 25 asks whether a Meta account is present (answer 26). Type 5 syncs the Meta account (answer 13, after an ack 17). Type 6 sends a linked Facebook, Instagram or Threads account (answer 14, after an ack 18). Error 101 means the Display could not reach the internet |
 
 > [!NOTE]

@@ -100,7 +100,7 @@ A payload over 15000 bytes goes in fragments. Each capability is added, then use
 
 A layout is Bloks minified JSON, gzipped: `{"layout":{"bloks_payload":{"tree":...,"ft":{}}}}`. It goes in `DisplayRequest` field 4, inside `DisplayRequestPayload` field 3 (display content). A layout replaces the whole screen.
 
-A node is `{chr(style): {chr(key): value}}`. Its children are under key 32, its id under 33, its style under 132 and its extensions under 133.
+A node is `{chr(style): {chr(key): value}}`. Its children are under key 32, its id under 33, its style under 132 and its extensions under 133. The Display's Briefing uses more components (a pager, decorations, themed colours, absolute positions): see [Briefing-panel](Briefing-panel#components-and-keys).
 
 | Component | Style |
 |---|---|

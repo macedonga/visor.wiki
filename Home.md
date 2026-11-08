@@ -110,6 +110,7 @@ Each layer carries the one above it as opaque bytes.
 | [Display-phone-services](Display-phone-services) | Texts, calls, recent calls, photo sharing and music |
 | [Display-maps-and-location](Display-maps-and-location) | Maps, guidance, place search and location fixes |
 | [Display-internet](Display-internet) | The internet switch, the IP tunnel, fetches, leases and Meta content |
+| [Briefing-panel](Briefing-panel) | The home's glanceable cards, their detail screens, pages, buttons and icons |
 | [Neural-Band](Neural-Band) | The band's link, ownership, RPC service and sharing with the Display |
 
 **Apps**

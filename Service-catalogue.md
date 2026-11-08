@@ -59,7 +59,7 @@ Each row has one status:
 | 7006 | `0x1b5e` | `wearables_bug_reporter` | seen | [Airship-file-transfer](Airship-file-transfer) |
 | 7009 | `0x1b61` | `remote_session_service` | documented | [Device-Access-Toolkit](Device-Access-Toolkit) |
 | 9000 | `0x2328` | `datafetcher` | documented | [Display-internet](Display-internet) |
-| 9002 | `0x232a` | `panels` | documented | [Display-internet](Display-internet) |
+| 9002 | `0x232a` | `panels` | documented | [Briefing-panel](Briefing-panel) |
 | 9012 | `0x2334` | `partner_ecosystem` | documented | [Display-phone-services](Display-phone-services) |
 | 11004 | `0x2afc` | `maps_constellation` | documented | [Display-maps-and-location](Display-maps-and-location) |
 | 11006 | `0x2afe` | `phone_book_sync` | documented | [Display-phone-services](Display-phone-services) |

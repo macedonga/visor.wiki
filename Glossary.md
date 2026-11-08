@@ -123,3 +123,6 @@ This page defines the terms the wiki uses. Each term has one meaning on every pa
 | constellation | Meta's name for its platform of connected devices: the phone, the glasses and the band. The name shows up in the update queries, in svc11004 and in the band's leases. |
 | constellation manifest | The signed list of devices and apps the glasses and the band trust, installed on svc10 or svc102. See [Identity-and-trust](Identity-and-trust#the-constellation-manifest). |
 | lease | A claim one device takes on a link or a peer: svc41107 for links and internet, svc150 for the band. |
+| Bloks | Meta's server-driven UI: a tree of components keyed by code point, and scripts whose functions are base-36 ids. The Display draws its Briefing, detail screens and the toolkit app's layouts with it. See [Briefing-panel](Briefing-panel#components-and-keys). |
+| Briefing | The Display home's panel of glanceable cards, svc9002 panel 30. A card can open a detail screen. See [Briefing-panel](Briefing-panel). |
+| detail screen | The full screen a Briefing card opens, fetched on svc43 by its data type and data hash. See [Briefing-panel](Briefing-panel#clicking-into-a-card). |

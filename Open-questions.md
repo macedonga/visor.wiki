@@ -1,4 +1,4 @@
-This page collects what is not known about the protocol. The first section lists the gaps that matter most. The rest copies the open questions of every page, 183 in all.
+This page collects what is not known about the protocol. The first section lists the gaps that matter most. The rest copies the open questions of every page, 188 in all.
 
 > [!NOTE]
 > Each page keeps its own list at its end. This page is rebuilt from those lists, so edit the page, not this one.
@@ -283,6 +283,14 @@ This page collects what is not known about the protocol. The first section lists
 - Whether the Display ever uses the HTTP relay when the tunnel is up.
 - The full list of data fetcher schemes.
 - Which svc43 app ids the Display uses beyond the screens seen.
+
+### [Briefing panel](Briefing-panel)
+
+- How the Display reads an answer on svc43 type 12, and whether Visor's minimal action `{"layout":{"bloks_payload":{"data":[],"ft":{},"action":"\t(e2f 1)"}}}` runs the click's done callback.
+- How an action can refresh an open detail, with `bk.action.bloks.InvalidateCachedAsyncComponents` or a new fetch.
+- What the pager's key 42 and Flexbox keys 56 and 57 do.
+- Whether ShowToast's AFFIRMATIVE draws a check.
+- The width of a Briefing card on the Display.
 
 ### [Neural Band](Neural-Band)
 

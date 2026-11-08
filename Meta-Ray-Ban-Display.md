@@ -24,6 +24,7 @@ Meta Ray-Ban Display speaks the same link as the other glasses: the same radios,
 | Maps, navigation, places and location | svc11004, svc42, svc55072, svc41102, svc11020, svc87 | [Display-maps-and-location](Display-maps-and-location) |
 | Internet for the Display's apps | svc41108, svc41111, svc9000, svc41107 | [Display-internet](Display-internet) |
 | Meta content | svc43, svc9002, svc89 | [Display-internet](Display-internet#meta-content-through-the-phone) |
+| The Briefing's cards and their details | svc9002, svc43 | [Briefing-panel](Briefing-panel) |
 | Captions and translation | svc28 start app, svc29 pack install, svc72 | [Captions and translation](#captions-and-translation) |
 | Notifications | svc46 | [Notifications-and-contacts](Notifications-and-contacts) |
 | Neural Band | svc150, svc41109, svc102 | [Neural-Band](Neural-Band) |

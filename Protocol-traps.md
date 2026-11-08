@@ -118,6 +118,15 @@ Most of the protocol fails silently. A wrong byte does not get an error back: th
 > **A medium link lease is Bluetooth Classic, not Wi-Fi.** The Display asks for one on every connection. Moving the session to Wi-Fi for it resets every channel. See [Display-internet](Display-internet#svc41107-leases).
 
 > [!WARNING]
+> **A Briefing card's hash must cover all its payload.** The Display keeps a card, click scripts and all, while its hash stays the same, and keeps a detail for an hour by its params. See [Briefing-panel](Briefing-panel#svc9002-the-panels).
+
+> [!WARNING]
+> **A pager's pages must be focusable containers, and one must hold the focus.** The wearer's swipes move the focus; plain flexboxes leave the pager on its first page. See [Briefing-panel](Briefing-panel#pages).
+
+> [!NOTE]
+> **An absolute position counts from the box's outer edge,** not from inside its padding. See [Briefing-panel](Briefing-panel#components-and-keys).
+
+> [!WARNING]
 > **Install a new manifest authority on the band first.** The band refuses the Display's manifest from an authority it does not know, with `0xC004`. See [Neural-Band](Neural-Band#the-bands-manifest).
 
 ## Apps

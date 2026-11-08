@@ -53,6 +53,7 @@
 - [Texts, calls and music](Display-phone-services)
 - [Maps and location](Display-maps-and-location)
 - [Internet](Display-internet)
+- [Briefing panel](Briefing-panel)
 - [Neural Band](Neural-Band)
 
 #### Apps
