@@ -175,6 +175,7 @@ These codes arrive as the error tag of a status frame. The names are as used in 
 | `0x0000` | OK | The peer accepted the message. Also the end of a reply sent as several messages, such as a svc9000 fetch. |
 | `0x1000` | SUCCESS | The svc36 trust result, and the answer to the glasses' EndLinkSetup. Not the generic OK. |
 | `0xC001` | service_not_found | The service is not registered on this stream. On a link without a scope, every service except 30, 36 and 79 answers this. |
+| `0xC002` | | The channel is gone: the peer no longer has it, for example after its service restarted. |
 | `0xC004` | | Bad or oversized data. |
 | `0xD001` | unknown_type | The service exists, but it does not handle that message type. |
 | `0xD004` | | The message type is wrong for a request, for example a response type. |
@@ -184,6 +185,7 @@ These codes arrive as the error tag of a status frame. The names are as used in 
 Where these codes appear on the wire:
 
 - The phone answers pushes from the glasses on services 30 and 79 with `0xC001`.
+- A channel answered `0xC001` or `0xC002` stays dead, also after its service comes up. The phone opens a new channel for the service. The status comes on the mirror of the phone's channel, without bit 15.
 - `0xD001` does not mean one thing everywhere. On service 31, the settings service, the glasses return it for two cases. One is an unknown message type. The other is a type-2 body that fails to parse.
 - `0xD010` shows up on a Wi-Fi join. The glasses reject a `JoinWifiDirectGroup` message with `0xD010` when field 4 is missing, instead of answering with a status. See [Wi-Fi-Direct](Wi-Fi-Direct).
 

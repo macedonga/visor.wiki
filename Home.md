@@ -116,7 +116,8 @@ Each layer carries the one above it as opaque bytes.
 
 | Page | What it covers |
 |---|---|
-| [Device-Access-Toolkit](Device-Access-Toolkit) | Meta's toolkit for other apps: the session, the capabilities, layouts and consent |
+| [Device-Access-Toolkit](Device-Access-Toolkit) | Meta's toolkit for other apps: the app's link, the session, the capabilities, layouts and consent |
+| [Motion-sensors](Motion-sensors) | The glasses' motion sensors on svc1027, with nothing on the screen |
 
 ## Conventions
 

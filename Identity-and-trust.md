@@ -98,6 +98,49 @@ The steps are as follows.
 4. Any other message is kept and handled after the exchange, in its original order. The next message the phone reads is the glasses' EndLinkSetup.
 5. If a direction is not complete, the phone still sends its EndLinkSetup. The glasses decide what happens next.
 
+## The constellation manifest
+
+The glasses keep a constellation manifest: the devices and apps they trust, signed by an authority key. The owner's phone installs the authority key and the manifest on svc10, the link manager. An app's link is admitted on svc79 only when the manifest lists the app's key. See [Device-Access-Toolkit](Device-Access-Toolkit#the-apps-link).
+
+### Install on svc10
+
+| Type | Direction | Message |
+|---|---|---|
+| 4144 | Phone to glasses | GET_MANIFEST_VERSION, empty |
+| 4145 | Glasses to phone | MANIFEST_VERSION_INFO `{1 version, 2 key salt}` |
+| 4127 | Phone to glasses | SET_MANIFEST_AUTHORITY_KEY `{1 the authority's 64-byte public key}` |
+| 4122 | Phone to glasses | MANIFEST_FILE_TRANSFER_DATA, a piece of the manifest |
+| 4126 | Phone to glasses | MANIFEST_FILE_TRANSFER_COMPLETE, the last piece |
+
+1. The phone asks for the version. When the version and the key salt match its own manifest, it stops here.
+2. The phone sends the authority key. A new authority key clears the manifest the glasses hold.
+3. The phone sends the manifest in pieces of at most 1024 bytes, the last one as type 4126.
+
+Meta's app runs this check on every connection, and sends the authority key and the manifest again when the version or the salt differ. The Neural Band holds a manifest too. See [Neural-Band](Neural-Band#the-bands-manifest).
+
+### Layout
+
+The manifest is `{1 signature, 2 0, 3 body}`. The signature is over SHA-256 of the body, made as the trust signatures are: `NONEwithECDSA` over the digest, `r` then a low `s`, 64 bytes.
+
+| Body field | Content |
+|---|---|
+| 1 | Version |
+| 2 | Key salt, 4 bytes |
+| 3, repeated | The 32-byte content key wrapped for one peer: `{1 IV, 2 AES-CBC ciphertext, 3 the first 10 bytes of the peer's tag}`. One per device, then one per app |
+| 4 | The authority's public key `{1 key, 2 curve}`, curve 0 for secp256r1 |
+| 5 | The device list, sealed under the list key: `{1 IV, 2 AES-CBC ciphertext}` |
+| 6 | The app list, sealed the same way under the content key itself |
+
+- A peer's tag is SHA-256(SHA-256(public key) || key salt), over the 64-byte raw key.
+- A wrap key is HKDF-SHA256 of ECDH(authority private key, peer public key), with the salt SHA-256(key salt) and the info `AirShield`.
+- The list key is HKDF-SHA256 of the content key, with the salt SHA-256(content key || SHA-256(content key)) and the info `AirShield`.
+- The sealed lists carry AirShield's pad: PKCS#7 lengths with the top two bits of each pad byte set.
+- The device list is `{1 repeated device, 2 group id}`. A device is `{1 public key, 2 vendor data, 4 Bluetooth Classic address, 5 LE address}`. The key is the device key from Meta's ownership receipt. The vendor data is `01 AB` and the product id, big endian.
+- The app list is `{1 repeated app}`. An app is `{1 public key, 3 package name}`.
+
+> [!CAUTION]
+> Wrap the content key with the authority key. The glasses open their wrap with ECDH of their own key and the authority key that SET_MANIFEST_AUTHORITY_KEY installed. A wrap made with any other key fails without an error on svc10, and svc79 then refuses every app with status 1.
+
 ## Open questions
 
 - The content of the type 4096 push of about 551 bytes is unknown. Its size suggests a certificate, but that is not confirmed.
@@ -107,5 +150,6 @@ The steps are as follows.
 - Which error a given mistake in the signature gives is not fully confirmed.
 - Whether the glasses accept one owner key that also owns other pairs is not confirmed.
 - The meaning of field 1 and the other fields of the type 4097 push is unknown.
+- What the glasses use the device entries' addresses and the group id for.
 
 Reference code: [Trust.kt](https://github.com/macedonga/visor/blob/main/core/identity/src/main/kotlin/com/macedonga/visor/core/identity/Trust.kt), [Binding.kt](https://github.com/macedonga/visor/blob/main/core/protocol/src/main/kotlin/com/macedonga/visor/core/protocol/Binding.kt), [Constants.kt](https://github.com/macedonga/visor/blob/main/core/protocol/src/main/kotlin/com/macedonga/visor/core/protocol/Constants.kt)

@@ -1,11 +1,29 @@
 Meta's Device Access Toolkit (DAT) lets a phone app other than Meta's use the glasses. The app opens a link of its own to the glasses, with a key of its own. On the glasses a Meta-signed broker app, the DWA, does the work for it. This page describes the services that carry a DAT session.
 
 > [!NOTE]
-> Nothing on this page has been tried from a phone other than Meta's. The services follow their message tables; see [Open questions](#open-questions).
+> The app's link, the session, the forwarded gestures, and the Display and IMU capabilities work on Meta Ray-Ban Display from a phone other than Meta's, with a manifest that phone made. The other capabilities follow their message tables; see [Open questions](#open-questions).
 
 ## The app's link
 
-An app's link authenticates on svc79 with the app's own EC key, the way the owner's link does. The glasses accept the key when the owner's constellation manifest lists it, and the link then has the App scope. The owner's own link does not have that scope.
+An app opens a link of its own beside the owner's: an L2CAP channel to the same PSM (see [Radios-and-links](Radios-and-links#l2cap-channel-and-psm)), with the usual handshake. Trust runs on svc79 instead of svc36, with the app's own EC key, and EndLinkSetup follows it. The glasses accept the key when the owner's [constellation manifest](Identity-and-trust#the-constellation-manifest) lists it in its app list. They file the link apart from the owner's, with the App scope of that package. The owner's own link does not have that scope.
+
+Both sides send svc79 type 1 EnableTrust and answer the other's with a DataX status.
+
+| Field | Content |
+|---|---|
+| 1 | The key's tag: the first 8 bytes of SHA-256(SHA-256(public key) \|\| the manifest's key salt) |
+| 2 | The signature over the link's channel binding, made as on svc36 |
+| 3 | The manifest version |
+| 5 | A client version string, such as `acdc-android:8.0.0.0.0` |
+
+| Status | Meaning |
+|---|---|
+| 0 | OK |
+| 1 | The glasses could not load the manifest's devices. A key wrap they cannot open gives this for every app |
+| 2 | The manifest is not valid |
+| 3 | The peer asks for the other side's manifest |
+| 4 | The manifest does not list the key |
+| 5 | The manifest is older than the peer's |
 
 ## svc7009: the session
 
@@ -24,13 +42,38 @@ svc7009 `remote_session_service` starts, pauses, resumes and stops a session. Th
 | 7 | platform | 2, Android |
 | 8 | sdk_version | |
 
+| Type | Direction | Message |
+|---|---|---|
+| 1 | Phone to glasses | SessionStartRequest, above |
+| 2 | Glasses to phone | SessionStartResponse `{1 status, 2 session id, 3 DWA version name, 4 DWA version code, 5 DWA launch, 6 compatibility}` |
+| 3 | Phone to glasses | SessionStopRequest `{1 session id, 2 is_dev_mode}` |
+| 4 | Glasses to phone | SessionStopResponse |
+| 5 | Glasses to phone | The session ended |
+| 1 | Glasses to phone | SessionInput, a forwarded gesture. See [Forwarded gestures](#forwarded-gestures) |
+
+The start status is 0 OK, 1 unauthorized, 2 device unavailable or 3 SDK too old. The DWA launch is 1 launched, 2 not requested or 4 failed.
+
 Rules:
 
 - The glasses admit only a link with the App scope.
-- The glasses check that they are worn. They check nothing else about the app.
-- The glasses start the DWA only when MobileConfig `wearables_dat.enable_dwa` is on and `uses_dam` is set.
-- A successful answer names the DWA's version.
-- During a session, an experimental message on svc7009 forwards Neural Band and touchpad gestures to the app.
+- Sessions start only while the glasses are worn. The glasses check nothing else about the app.
+- The glasses start the DWA only when MobileConfig `wearables_dat.enable_dwa` is on and `uses_dam` is set. Without `uses_dam`, the session starts with launch 2: nothing shows on the screen, and svc6500 is not served.
+- The DWA holds the screen while it runs, black and kept on, under the app's layout. Back, a middle-finger tap on the band, closes it and ends the session with type 5.
+- A session without the DWA ends when another app comes to the front. A session with the DWA is not watched that way.
+- A one-finger tap on the touchpad pauses and resumes a session, and a one-finger hold stops it.
+
+### Forwarded gestures
+
+During a session, active or paused, the glasses forward band and touchpad gestures on svc7009 type 1 when MobileConfig `wearables_dat.enable_inputs_captouch` or `wearables_dat.enable_gesture_forwarding` is on. The Display still acts on each gesture as usual. Forwarding works without the DWA, so a session without `uses_dam` reads the band with nothing on the screen and the band left with the Display.
+
+| SessionInput field | Content |
+|---|---|
+| 1 | Source: 1 the Neural Band, 2 the touchpad |
+| 2 | Gesture: 1 tap, 2 double tap, 3 triple tap, 4 hold, 5 to 8 a swipe up, down, left or right |
+| 3 | Finger: 3 thumb, 4 index, 5 middle |
+| 4 | Timestamp, ms |
+
+The glasses tell taps apart before they forward them: a double tap comes as one double tap, after its first tap. The same input can arrive twice with the same timestamp. A one-finger touchpad tap is the session's pause key and is not forwarded.
 
 ## svc6500: the capabilities
 
@@ -94,6 +137,8 @@ A node is `{chr(style): {chr(key): value}}`. Its children are under key 32, its 
 | 5 | Orientation, a quaternion x, y, z, w |
 | 6 | Source: the glasses or the Neural Band |
 
+The IMU capability needs the DWA, so the screen shows it. The glasses' own sensors also stream with nothing on the screen. See [Motion-sensors](Motion-sensors).
+
 ### Speech
 
 `SpeechStartRequest {}` has no fields. The answer names the locale. Then each event carries the text, whether it is final, and a confidence. No audio reaches the phone.
@@ -108,7 +153,9 @@ The stream capability starts and stops the camera. The video and the audio thems
 
 ## Consent
 
-The owner's phone stores each app's consent in RLDrive database `ecosystem_permissions`, as objects of type `permission_manifest`. The key is `<package>_android.permission.<NAME>`. The fields are `app_package`, `permission` and `user_consent`: NEVER, ALWAYS, ONCE or NA. The names are CAMERA, MICROPHONE, DISPLAY, IMU, ASR, INPUTS and VOICE_INVOCATION. See [Settings-and-RLDrive](Settings-and-RLDrive).
+The owner's phone stores each app's consent in RLDrive database `ecosystem_permissions`, as objects of type `permission_manifest`. The key is `<package>_android.permission.<NAME>`. The fields are `app_package`, `permission` and `user_consent`: NEVER, ALWAYS, ONCE or NA. The names are CAMERA, MICROPHONE, DISPLAY, IMU, ASR, INPUTS, VOICE_INVOCATION and DEV_MODE. See [Settings-and-RLDrive](Settings-and-RLDrive).
+
+The DWA admits a developer-mode session only when the store grants `android.permission.DEV_MODE` to the app's package. The owner's phone can write these grants.
 
 ## The other services
 
@@ -118,9 +165,9 @@ The owner's phone stores each app's consent in RLDrive database `ecosystem_permi
 
 ## Open questions
 
-- Whether the glasses give the App scope to a key in a manifest that a phone other than Meta's made.
-- Whether an app's link can run beside the owner's link.
 - Which sensors back the IMU capability, and where speech is recognised.
-- The svc7009 message types beyond the start request, and the session's errors.
+- The svc7009 pause and resume messages, types 6 and 7, and the session's errors.
+- Whether touchpad swipes are forwarded.
+- How a video reaches a layout. Meta's toolkit streams it apart from the Bloks tree, with credits and acknowledgements.
 - The svc6501 message table.
 - The protobuf view tree beside the Bloks bytes.

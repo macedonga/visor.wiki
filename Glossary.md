@@ -121,4 +121,5 @@ This page defines the terms the wiki uses. Each term has one meaning on every pa
 | internet switch | svc41108. The phone tells the Display it is online, which lifts the block on the phone's internet. See [Display-internet](Display-internet). |
 | ICEE frame | The 6-byte head on each IP packet in the svc41111 tunnel. |
 | constellation | Meta's name for its platform of connected devices: the phone, the glasses and the band. The name shows up in the update queries, in svc11004 and in the band's leases. |
+| constellation manifest | The signed list of devices and apps the glasses and the band trust, installed on svc10 or svc102. See [Identity-and-trust](Identity-and-trust#the-constellation-manifest). |
 | lease | A claim one device takes on a link or a peer: svc41107 for links and internet, svc150 for the band. |

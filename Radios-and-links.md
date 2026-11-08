@@ -116,7 +116,7 @@ Band and width. A 5 GHz group at 80 MHz crashes the glasses' Wi-Fi firmware with
 
 ## One session at a time
 
-The glasses hold one AirShield session across all three paths. A new session closes the old one.
+The glasses hold one AirShield session per peer across all three paths. A new session from the same peer closes the old one. An app's own link authenticates with the app's key, so the glasses count it as another peer and keep it beside the owner's link. See [Device-Access-Toolkit](Device-Access-Toolkit#the-apps-link).
 
 - On Ray-Ban Meta Gen 2, a second session over RFCOMM opened while an L2CAP session was ready. The glasses closed the LE session within 50 ms, and every retry did the same. The newest session wins.
 - On Ray-Ban Meta Gen 2, a Wi-Fi import session closed the LE session. The LE reconnect then closed the Wi-Fi session mid-transfer, and the rest of the queue was lost.

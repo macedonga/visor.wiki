@@ -76,6 +76,19 @@ The key hint is a 4-byte salt and the first 8 bytes of `SHA-256(SHA-256(public k
 > [!NOTE]
 > Meta's app skips svc41109 on pairs where its connection manager owns the band, and uses svc150 leases and the constellation manifest instead. The Display still serves svc41109 in full.
 
+### The band's manifest
+
+The band holds a [constellation manifest](Identity-and-trust#the-constellation-manifest) too, with the same messages as the glasses. They go on svc102 (`embconn_link_mgr_manifest`) when the band's AirShield version is 0x11 or higher, and on svc10 before that. The band and the Display hand a newer manifest to each other when both trust its authority.
+
+> [!WARNING]
+> Install a manifest under a new authority on the band first. The band refuses the Display's manifest when it does not know the authority, with `0xC004`, and does not connect to the Display until it has it.
+
+### Gestures and the buzz
+
+A svc7009 session on an app's link forwards the band's gestures while the band stays with the Display. See [Device-Access-Toolkit](Device-Access-Toolkit#forwarded-gestures).
+
+The Display does not relay svc52822 from the phone: a buzz sent on the phone's link to the Display answers `0xC001`. The Display's own haptics services are internal to it. To buzz the band, the phone needs its own band link. It takes the band with svc41109 DISCONNECT, buzzes it and gives it back with CONNECT.
+
 Reference code: [Band.kt](https://github.com/macedonga/visor/blob/main/core/protocol/src/main/kotlin/com/macedonga/visor/core/protocol/Band.kt), [GlassesSession.kt](https://github.com/macedonga/visor/blob/main/core/session/src/main/kotlin/com/macedonga/visor/core/session/GlassesSession.kt)
 
 ## Open questions

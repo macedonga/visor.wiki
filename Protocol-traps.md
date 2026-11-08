@@ -34,6 +34,9 @@ Most of the protocol fails silently. A wrong byte does not get an error back: th
 > [!NOTE]
 > **Only the opening frame names the service and type.** Later messages read service 0, and continuations read type 0 too. The channel registry keys on the originator bit. See [DataX-channels](DataX-channels#channel-registry-rules).
 
+> [!WARNING]
+> **A channel answered `0xC001` or `0xC002` is dead.** A service that starts later or restarts is reached only on a new channel. See [DataX-channels](DataX-channels#error-codes-on-a-channel).
+
 ## Identity
 
 > [!WARNING]
@@ -41,6 +44,9 @@ Most of the protocol fails silently. A wrong byte does not get an error back: th
 
 > [!WARNING]
 > **One Meta token per run.** Each AR login ends the older sessions. A request with an older token gets OAuth error 190. See [Meta-login-and-ownership](Meta-login-and-ownership#token-kinds).
+
+> [!CAUTION]
+> **Wrap the manifest's content key with the authority key.** The glasses open their wrap with ECDH of their own key and the authority key. Any other wrap makes svc79 refuse every app with status 1. See [Identity-and-trust](Identity-and-trust#the-constellation-manifest).
 
 ## Media and files
 
@@ -98,3 +104,17 @@ Most of the protocol fails silently. A wrong byte does not get an error back: th
 
 > [!NOTE]
 > **The Phone app's recent calls wait on svc70 type 11,** once per provider. svc11006 does not fill them. See [Display-phone-services](Display-phone-services#recent-calls).
+
+> [!WARNING]
+> **A medium link lease is Bluetooth Classic, not Wi-Fi.** The Display asks for one on every connection. Moving the session to Wi-Fi for it resets every channel. See [Display-internet](Display-internet#svc41107-leases).
+
+> [!WARNING]
+> **Install a new manifest authority on the band first.** The band refuses the Display's manifest from an authority it does not know, with `0xC004`. See [Neural-Band](Neural-Band#the-bands-manifest).
+
+## Apps
+
+> [!WARNING]
+> **svc1027 needs `session_info` at the JSON root, and the stop intent before the start intent.** Otherwise the recording fails with code 205, or the daemon does not start. See [Motion-sensors](Motion-sensors).
+
+> [!NOTE]
+> **A session with `uses_dam` always shows the DWA.** For gestures alone, start the session without it. See [Device-Access-Toolkit](Device-Access-Toolkit#forwarded-gestures).

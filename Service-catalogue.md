@@ -19,13 +19,13 @@ Each row has one status:
 
 ## Services with known messages
 
-48 services have a page, or are known to be in use.
+52 services have a page, or are known to be in use.
 
 | Id | Hex | Name | Status | Page |
 |---|---|---|---|---|
 | 4 | `0x0004` | `connection_monitor` | documented | [DataX-channels](DataX-channels) |
 | 5 | `0x0005` | `link_setup` | documented | [Link-setup-and-AirShield](Link-setup-and-AirShield) |
-| 10 | `0x000a` | `atc_linkmgr` | documented | [Wi-Fi-Direct](Wi-Fi-Direct) |
+| 10 | `0x000a` | `atc_linkmgr` | documented | [Wi-Fi-Direct](Wi-Fi-Direct), [Identity-and-trust](Identity-and-trust#the-constellation-manifest) |
 | 15 | `0x000f` | `assistant` | documented | [Assistant-protocol](Assistant-protocol) |
 | 18 | `0x0012` | `smartglasses_media_management` | documented | [Capture-list](Capture-list) |
 | 19 | `0x0013` | `smartglasses_mobileconfig` | documented | [MobileConfig](MobileConfig) |
@@ -45,15 +45,19 @@ Each row has one status:
 | 70 | `0x0046` | `smartglasses_messaging` | documented | [Display-phone-services](Display-phone-services) |
 | 72 | `0x0048` | `smartglasses_translation` | documented | [Meta-Ray-Ban-Display](Meta-Ray-Ban-Display) |
 | 76 | `0x004c` | `wearables_ping` | documented | [Meta-Ray-Ban-Display](Meta-Ray-Ban-Display) |
-| 79 | `0x004f` | `constellationauth` | seen | [DataX-channels](DataX-channels) |
+| 79 | `0x004f` | `constellationauth` | documented | [Device-Access-Toolkit](Device-Access-Toolkit#the-apps-link) |
 | 87 | `0x0057` | `smartglasses_maps_persistent_store` | documented | [Display-maps-and-location](Display-maps-and-location) |
 | 89 | `0x0059` | `wearables_whatsapp_linking` | documented | [Display-internet](Display-internet) |
 | 100 | `0x0064` | `peer_build_info` | documented | [Device-state-and-build-info](Device-state-and-build-info) |
 | 101 | `0x0065` | `motion_activity_service` | documented | [Meta-Ray-Ban-Display](Meta-Ray-Ban-Display) |
+| 102 | `0x0066` | `embconn_link_mgr_manifest` | documented | [Neural-Band](Neural-Band#the-bands-manifest) |
 | 150 | `0x0096` | `conn_device_lease` | documented | [Neural-Band](Neural-Band) |
 | 1023 | `0x03ff` | `nabu` | seen | [Notifications-and-contacts](Notifications-and-contacts#service-1023) |
+| 1027 | `0x0403` | `miranda` | documented | [Motion-sensors](Motion-sensors) |
 | 2000 | `0x07d0` | `media_capture_state` | documented | [Device-state-and-build-info](Device-state-and-build-info) |
+| 6500 | `0x1964` | `dwa` | documented | [Device-Access-Toolkit](Device-Access-Toolkit) |
 | 7006 | `0x1b5e` | `wearables_bug_reporter` | seen | [Airship-file-transfer](Airship-file-transfer) |
+| 7009 | `0x1b61` | `remote_session_service` | documented | [Device-Access-Toolkit](Device-Access-Toolkit) |
 | 9000 | `0x2328` | `datafetcher` | documented | [Display-internet](Display-internet) |
 | 9002 | `0x232a` | `panels` | documented | [Display-internet](Display-internet) |
 | 9012 | `0x2334` | `partner_ecosystem` | documented | [Display-phone-services](Display-phone-services) |
@@ -74,10 +78,10 @@ Each row has one status:
 
 ## Every other id
 
-The firmware tables name 276 more services. Nothing more is known about them.
+The firmware tables name 272 more services. Nothing more is known about them.
 
 <details>
-<summary>Show the 276 names</summary>
+<summary>Show the 272 names</summary>
 
 | Id | Hex | Name |
 |---|---|---|
@@ -146,7 +150,6 @@ The firmware tables name 276 more services. Nothing more is known about them.
 | 97 | `0x0061` | `ar_time_sync` |
 | 98 | `0x0062` | `smartglasses_voice_memo` |
 | 99 | `0x0063` | `insights_telemetry` |
-| 102 | `0x0066` | `embconn_link_mgr_manifest` |
 | 103 | `0x0067` | `experience_state` |
 | 104 | `0x0068` | `wearables_whatsapp_file_transfer` (new) |
 | 151 | `0x0097` | `cam_control` |
@@ -178,7 +181,6 @@ The firmware tables name 276 more services. Nothing more is known about them.
 | 1024 | `0x0400` | `greatwhite_test` |
 | 1025 | `0x0401` | `mcu_greatwhite_user_input` |
 | 1026 | `0x0402` | `nabu_trigger_events` |
-| 1027 | `0x0403` | `miranda` |
 | 1028 | `0x0404` | `tiny_debug_bridge` |
 | 1100 | `0x044c` | `contextual_ai_event` |
 | 1998 | `0x07ce` | `smartglasses_action_autocapture` |
@@ -206,7 +208,6 @@ The firmware tables name 276 more services. Nothing more is known about them.
 | 4002 | `0x0fa2` | `helix_orbit_proxy` (new) |
 | 4003 | `0x0fa3` | `helix_holodeck_content_render` (new) |
 | 5000 | `0x1388` | `spatial_data_synchronizer` |
-| 6500 | `0x1964` | `dwa`: see [Device-Access-Toolkit](Device-Access-Toolkit) |
 | 6501 | `0x1965` | `dat_app_tools` (new): see [Device-Access-Toolkit](Device-Access-Toolkit) |
 | 6848 | `0x1ac0` | `media_control` |
 | 6849 | `0x1ac1` | `gallery_sync` |
@@ -220,7 +221,6 @@ The firmware tables name 276 more services. Nothing more is known about them.
 | 7005 | `0x1b5d` | `hypernova_retail_demo` |
 | 7007 | `0x1b5f` | `kwaltz_constellation_connector` |
 | 7008 | `0x1b60` | `on_device_capture` |
-| 7009 | `0x1b61` | `remote_session_service`: see [Device-Access-Toolkit](Device-Access-Toolkit) |
 | 7010 | `0x1b62` | `pro_camera` |
 | 7011 | `0x1b63` | `active_glasses_demo` |
 | 7020 | `0x1b6c` | `onboarding` |

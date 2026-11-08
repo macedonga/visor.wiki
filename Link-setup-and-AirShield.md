@@ -70,17 +70,17 @@ In the glasses' RequestEncryption, field 5 holds one key hint and field 7 is 17.
 | 6 | varint | omitted | Quirks, omitted when zero |
 | 7 to 9 | varint | omitted | Link setup fields, omitted when zero |
 
-The glasses also send fields 7 and 8, phased link setup support and a supported services bitmask. Whether they change the outcome is unknown.
+The glasses also send fields 7 and 8, phased link setup support and a supported services bitmask. Whether they change the outcome is unknown. Field 9 is the link switch version the sender supports, and the glasses log the version the two sides agree on. What each version changes is unknown.
 
 ### EndLinkSetup (message type 0x1000, channel 0x8001)
 
 | Field | Type | Value | Notes |
 |---|---|---|---|
-| 1 | varint | 1 | `asMain`, 1 on every connect |
-| 2 | bytes, 16 | scope UUID | RFC 4122 version 4, see below |
-| 3 | bytes, 16 | lease UUID | RFC 4122 version 4, see below |
+| 1 | varint | 1 | The link's state: 1 MAIN, the link to use now, or 0 READY, a link kept ready to switch to. The phone sends 1 on every connect |
+| 2 | bytes, 16 | scope UUID | The sender's UUID for this link. RFC 4122 version 4, see below |
+| 3 | bytes, 16 | lease UUID | RFC 4122 version 4, see below. Meta's app leaves it out |
 
-The phone omits field 4, repeated user data.
+Field 4 is a map of user data. The phone leaves it out.
 
 ### Sizes and header bytes
 

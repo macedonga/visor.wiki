@@ -89,11 +89,25 @@ Service 41107 (`lease_service`) is how the Display asks for internet or for a fa
 |---|---|---|
 | 1 | Display to phone | InternetLeaseRequest `{1 lease id, 2 type}` |
 | 2 | Phone to Display | Its answer `{1 lease id, 2 error {1 code, 2 text}}` |
-| 4 | Display to phone | LinkLeaseRequest: field 7 the link (2 Wi-Fi Direct, 3 SoftAP, 4 local Wi-Fi) or field 6 a bandwidth (1 medium, 2 high) |
+| 4 | Display to phone | LinkLeaseRequest, below |
 | 5 | Phone to Display | Its answer, `{1 lease id}` alone to grant it |
 | 3 | Display to phone | Lease expiration, no answer |
 
 An internet lease of type BLOCK is kept and not answered. Meta's app answers any other internet lease with error 4, "use the device's Wi-Fi", and the phone's internet still reaches the apps through svc41111. A link lease that needs Wi-Fi is granted when the phone can move the session to Wi-Fi, and refused with error 104 (Wi-Fi Direct not available) otherwise. Error 0 is a bad request.
+
+A LinkLeaseRequest names the link it wants in one of four fields. Meta's app reads them in this order:
+
+| Field | Content | Link |
+|---|---|---|
+| 7 | Link type: 0 LE, 1 Bluetooth Classic, 2 Wi-Fi Direct, 3 SoftAP, 4 local Wi-Fi | The one named |
+| 6 | Bandwidth: 0 low, 1 medium, 2 high | Medium is Bluetooth Classic, high is Wi-Fi. Low names no link and is a bad request |
+| 4 | Throughput | Wi-Fi at 1000 or more |
+| 5 | Throughput | Wi-Fi at 600 or more |
+
+The Display asks for a medium lease on every connection. Meta's app grants it with OK when it does not lease Bluetooth Classic.
+
+> [!WARNING]
+> A medium lease does not ask for Wi-Fi. A phone that moves the session to Wi-Fi for it drops the LE link, and the Display resets every DataX channel.
 
 Bluetooth LE gives the tunnel about 40 KB/s. Heavy traffic needs the Display's own Wi-Fi or a link lease.
 

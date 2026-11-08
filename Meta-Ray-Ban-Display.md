@@ -26,7 +26,9 @@ Meta Ray-Ban Display speaks the same link as the other glasses: the same radios,
 | Meta content | svc43, svc9002, svc89 | [Display-internet](Display-internet#meta-content-through-the-phone) |
 | Captions and translation | svc28 start app, svc29 pack install, svc72 | [Captions and translation](#captions-and-translation) |
 | Notifications | svc46 | [Notifications-and-contacts](Notifications-and-contacts) |
-| Neural Band | svc150, svc41109 | [Neural-Band](Neural-Band) |
+| Neural Band | svc150, svc41109, svc102 | [Neural-Band](Neural-Band) |
+| Apps from other phones | svc79, svc7009, svc6500 | [Device-Access-Toolkit](Device-Access-Toolkit) |
+| Motion sensors | svc28 intents, svc1027 | [Motion-sensors](Motion-sensors) |
 
 ## Link checks
 

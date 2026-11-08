@@ -1,4 +1,4 @@
-This page collects what is not known about the protocol. The first section lists the gaps that matter most. The rest copies the open questions of every page, 176 in all.
+This page collects what is not known about the protocol. The first section lists the gaps that matter most. The rest copies the open questions of every page, 181 in all.
 
 > [!NOTE]
 > Each page keeps its own list at its end. This page is rebuilt from those lists, so edit the page, not this one.
@@ -112,6 +112,7 @@ This page collects what is not known about the protocol. The first section lists
 - Which error a given mistake in the signature gives is not fully confirmed.
 - Whether the glasses accept one owner key that also owns other pairs is not confirmed.
 - The meaning of field 1 and the other fields of the type 4097 push is unknown.
+- What the glasses use the device entries' addresses and the group id for.
 
 ### [Meta login and ownership](Meta-login-and-ownership)
 
@@ -294,9 +295,16 @@ This page collects what is not known about the protocol. The first section lists
 
 ### [Device Access Toolkit](Device-Access-Toolkit)
 
-- Whether the glasses give the App scope to a key in a manifest that a phone other than Meta's made.
-- Whether an app's link can run beside the owner's link.
 - Which sensors back the IMU capability, and where speech is recognised.
-- The svc7009 message types beyond the start request, and the session's errors.
+- The svc7009 pause and resume messages, types 6 and 7, and the session's errors.
+- Whether touchpad swipes are forwarded.
+- How a video reaches a layout. Meta's toolkit streams it apart from the Bloks tree, with credits and acknowledgements.
 - The svc6501 message table.
 - The protobuf view tree beside the Bloks bytes.
+
+### [Motion sensors](Motion-sensors)
+
+- The units of the values.
+- The rates the daemon accepts, and its other sensors and channels.
+- Whether Ray-Ban Meta Gen 2 serves the same messages.
+- The configuration keys beyond these.
