@@ -53,7 +53,7 @@ Each row has one status:
 | 102 | `0x0066` | `embconn_link_mgr_manifest` | documented | [Neural-Band](Neural-Band#the-bands-manifest) |
 | 150 | `0x0096` | `conn_device_lease` | documented | [Neural-Band](Neural-Band) |
 | 1023 | `0x03ff` | `nabu` | seen | [Notifications-and-contacts](Notifications-and-contacts#service-1023) |
-| 1027 | `0x0403` | `miranda` | documented | [Motion-sensors](Motion-sensors) |
+| 1027 | `0x0403` | `miranda` | documented | [Motion-sensors](Motion-sensors): motion and speech |
 | 2000 | `0x07d0` | `media_capture_state` | documented | [Device-state-and-build-info](Device-state-and-build-info) |
 | 6500 | `0x1964` | `dwa` | documented | [Device-Access-Toolkit](Device-Access-Toolkit) |
 | 7006 | `0x1b5e` | `wearables_bug_reporter` | seen | [Airship-file-transfer](Airship-file-transfer) |

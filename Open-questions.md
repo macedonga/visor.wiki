@@ -1,4 +1,4 @@
-This page collects what is not known about the protocol. The first section lists the gaps that matter most. The rest copies the open questions of every page, 183 in all.
+This page collects what is not known about the protocol. The first section lists the gaps that matter most. The rest copies the open questions of every page, 184 in all.
 
 > [!NOTE]
 > Each page keeps its own list at its end. This page is rebuilt from those lists, so edit the page, not this one.
@@ -309,4 +309,5 @@ This page collects what is not known about the protocol. The first section lists
 - The units of the gyroscope and magnetometer values.
 - The rates the daemon accepts, and its other sensors and channels.
 - Whether Ray-Ban Meta Gen 2 serves the same messages.
-- The configuration keys beyond these.
+- The configuration keys beyond these. The daemon also names `activity_classifier`, `heading`, `touchpad`, `gps`, `camera`, `highres_camera`, `audio` and `acoustic_dondoff`.
+- The longest text the speech provider takes, and whether it speaks other languages than the glasses' own.

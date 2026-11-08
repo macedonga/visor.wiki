@@ -1,4 +1,4 @@
-The glasses run a data collection daemon that streams their motion sensors to the phone on svc1027 (`miranda`). It needs no app on the glasses and puts nothing on the screen. The phone starts the daemon, configures it, starts a recording and subscribes to the sensor channels.
+The glasses run a data collection daemon that streams their motion sensors to the phone on svc1027 (`miranda`), and speaks text in the glasses' voice. It needs no app on the glasses and puts nothing on the screen. The phone starts the daemon, configures it, starts a recording and subscribes to the sensor channels.
 
 > [!NOTE]
 > This works on Meta Ray-Ban Display. Ray-Ban Meta Gen 2 has the same daemon, untried.
@@ -26,6 +26,8 @@ Each request carries a request id string in field 1. Each answer carries field 2
 | 33 | Phone to glasses | Unsubscribe `{1 request id, 2 repeated channel}` |
 | 3 | Phone to glasses | Stop recording `{1 request id}` |
 | 5 | Phone to glasses | Clean up `{1 request id}`. It deletes the recording |
+| 40 | Phone to glasses | Play speech `{1 request id, 2 text}` |
+| 41 | Glasses to phone | Its answer `{2 success, 3 error}` |
 
 ## Configuration
 
@@ -66,9 +68,24 @@ A batch is `{1 repeated channel samples}`:
 
 The accelerometer reads m/s^2: about 9.8 on the axis that points down. The accelerometer and the gyroscope share their timestamps. The magnetometer keeps times of its own. The glasses send no orientation: a phone that wants one fuses the three sensors, for example with Madgwick's filter.
 
+## Speech
+
+With `"tts": {"enabled": true}` among the sensors of the configuration, the daemon's speech provider plays text through the glasses' earcon service, in the voice of their assistant. Nothing is recorded, and no recording needs to run.
+
+```json
+{"session_info": {"session_id": "x"}, "config": {"sensors": {"tts": {"enabled": true}}}}
+```
+
+1. Start the daemon and configure it as above, or with `tts` beside the motion sensors.
+2. Send type 40 with the text. The glasses answer type 41 with success once the line is queued.
+3. Lines sent back to back play in order, each to its end.
+
+A whole sentence of several hundred characters plays as sent. The daemon refuses an empty text. Speech needs no glasses' assistant turn and nothing on the screen, so a phone can make the glasses say something at any time.
+
 ## Open questions
 
 - The units of the gyroscope and magnetometer values.
 - The rates the daemon accepts, and its other sensors and channels.
 - Whether Ray-Ban Meta Gen 2 serves the same messages.
-- The configuration keys beyond these.
+- The configuration keys beyond these. The daemon also names `activity_classifier`, `heading`, `touchpad`, `gps`, `camera`, `highres_camera`, `audio` and `acoustic_dondoff`.
+- The longest text the speech provider takes, and whether it speaks other languages than the glasses' own.
