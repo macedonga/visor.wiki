@@ -184,6 +184,8 @@ sequenceDiagram
 
 The way back is the same switch, named with the phone's link UUID for the Bluetooth link and sent on TCP. The phone then closes TCP. Both moves take about a second at most.
 
+After the switch the TCP link is the glasses' main link. When it goes, for example when the glasses leave the network, they close the Bluetooth link too ("disconnecting inactive links") and the companion is disconnected: nothing falls back. A TCP socket to glasses that left the network hears no close, so the phone watches for it itself: Bluetooth failing while on TCP, or no frame for some seconds while it asks something the glasses always answer, such as GET_MANIFEST_VERSION. It then opens the session again over Bluetooth, which takes about 2 s.
+
 SwitchLink, type 0x1015, moves only the glasses' receiving side, and the glasses answer it with nothing. A SwitchLink that names a link they do not know makes them create an empty placeholder and receive from it, which cuts the session off.
 
 > [!CAUTION]
@@ -251,4 +253,3 @@ Reference code: [Wifi.kt](https://github.com/macedonga/visor/blob/main/core/medi
 - The effect of SetSessionInfo (0x1009) on a join is unknown. The phone does not send it.
 - Unconfirmed: whether the group-owner address is 192.168.49.1 on every phone.
 - Whether the glasses move the session to a ready Wi-Fi link by themselves, for example when Bluetooth weakens.
-- What happens to a switched session when the Wi-Fi link drops: whether the glasses fall back to Bluetooth by themselves.
