@@ -242,6 +242,8 @@ When the wait runs out, the glasses stop the turn with reason TIMEOUT_WITH_USER_
 
 The Display names its own tools in ev57 field 54, such as volume, brightness, battery, music, apps, maps and the camera. The phone can call one with ev311 `{1 JSON-RPC tools/call}` and gets the result on ev312 with the same JSON-RPC id. ev387 only acknowledges the call.
 
+Field 54 is a list of servers, each with its tool names in field 2, and no descriptions. With MobileConfig `wearables_agentic_nova.forward_webmcp_requests_to_server` on, a turn while a web app offers WebMCP tools comes to the phone with those tools as well. See [Display-web-apps](Display-web-apps#webmcp-tools-and-the-assistant).
+
 A device intent the Display understood but left to the server, in ev57 field 55, can go back to it with ev380 `{1 request id, 2 interaction id, 3 the intent}`. The Display answers ev381 `{1 request id, 2 success, 3 message}`.
 
 > [!NOTE]

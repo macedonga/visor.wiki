@@ -86,7 +86,15 @@ A frame is `VDK1`, a flags byte (1 means more frames of the message follow), a 4
 
 The browser does not filter advertisements again: it hands the page whatever the phone sends on the scan, with a device id that is an HMAC of the origin and the address. Only origins on the allowlist can scan, so the allowlist is also the gate for the VDK. Visor's [KitWebApps.kt](https://github.com/macedonga/visor/blob/main/app/src/main/kotlin/com/macedonga/visor/outside/KitWebApps.kt) serves it. Not measured on the glasses yet.
 
+## WebMCP tools and the assistant
+
+A page registers tools with `document.modelContext.registerTool` (the WebMCP draft). The browser hands them to the glasses' agentic runtime. The browser's `WebMcpEligibilityChecker` offers `modelContext` only with MobileConfig `web_on_hn.web_app` on and `web_on_hn.webapp_webmcp` on, or `web_on_hn.webmcp_developer_mode` with developer mode. The app context of each turn says whether the foreground page has tools: `BrowserContext {1 foregrounded, 2 title, 3 description, 4 hasWebMcpTools}`.
+
+The glasses' assistant runtime (`libassistantruntime.so`, `WebMcpRoutingGate`) answers such a turn on the glasses, unless MobileConfig `wearables_agentic_nova.forward_webmcp_requests_to_server` is on. Then it forces the turn to the server, which is the phone. The server can call the tools with ev311 `tools/call`, as it calls the Display's own tools. See [Assistant-protocol](Assistant-protocol).
+
+ev57 field 54 names the tools but gives no description or schema. Visor asks the glasses for them with an MCP `tools/list` on ev311. Whether the glasses answer `tools/list` is not checked. Visor turns both flags on from **Settings > Web apps**. Not measured on the glasses yet.
+
 ## Open questions
 
 - The answer formats of agent tasks, screenshots, text injection and input focus.
-- Whether WebMCP tools from a page reach the phone's assistant.
+- Whether the glasses answer MCP `tools/list` on ev311, and how field 54 names a web app's tools.
