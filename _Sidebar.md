@@ -54,6 +54,7 @@
 - [Maps and location](Display-maps-and-location)
 - [Internet](Display-internet)
 - [Briefing panel](Briefing-panel)
+- [Web apps](Display-web-apps)
 - [Neural Band](Neural-Band)
 
 #### Apps

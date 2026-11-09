@@ -112,7 +112,7 @@ The firmware tables name 272 more services. Nothing more is known about them.
 | 48 | `0x0030` | `smartglasses_battery_insight` |
 | 49 | `0x0031` | `smartglasses_retail_demo` |
 | 50 | `0x0032` | `smartglasses_img_request` |
-| 51 | `0x0033` | `smartglasses_userlocation` |
+| 51 | `0x0033` | `smartglasses_userlocation`: the browser's location check, see [Display-web-apps](Display-web-apps#location) |
 | 52 | `0x0034` | `telemetry_validation_ods` |
 | 54 | `0x0036` | `airshield_auth` |
 | 55 | `0x0037` | `pairing_manager` |
@@ -323,7 +323,7 @@ The firmware tables name 272 more services. Nothing more is known about them.
 | 41115 | `0xa09b` | `constellation_location` (new) |
 | 41116 | `0xa09c` | `gc_test` (new) |
 | 41117 | `0xa09d` | `constellation_ambient_sensing` (new) |
-| 41120 | `0xa0a0` | `webapp_phone_imu` (new) |
+| 41120 | `0xa0a0` | `webapp_phone_imu`: the phone's sensors for web apps, see [Display-web-apps](Display-web-apps#phone-sensors) |
 | 42001 | `0xa411` | `warp_calling` |
 | 42002 | `0xa412` | `warp_sdk` |
 | 42003 | `0xa413` | `warp_hfp` |
@@ -343,7 +343,7 @@ The firmware tables name 272 more services. Nothing more is known about them.
 | 53210 | `0xcfda` | `tar` |
 | 55071 | `0xd71f` | `smartglasses_ai_agent` |
 | 55073 | `0xd721` | `smartglasses_capture` |
-| 55074 | `0xd722` | `smartglass_browser` |
+| 55074 | `0xd722` | `smartglass_browser`: web apps, cookies and Bluetooth scans, see [Display-web-apps](Display-web-apps) |
 | 55075 | `0xd723` | `ace_assistant` |
 | 55076 | `0xd724` | `hatch_fetch` |
 | 55077 | `0xd725` | `comms_hatch_relay` (new) |
@@ -368,4 +368,3 @@ Reference code: [Constants.kt](https://github.com/macedonga/visor/blob/main/core
 - Whether any of the 40 new ids appear on the wire is unknown.
 - The role of id 2 is unknown.
 - The role of id 25 is unknown.
-- The role of id 55074 is unknown.

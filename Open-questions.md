@@ -54,7 +54,6 @@ This page collects what is not known about the protocol. The first section lists
 - Whether any of the 40 new ids appear on the wire is unknown.
 - The role of id 2 is unknown.
 - The role of id 25 is unknown.
-- The role of id 55074 is unknown.
 
 ## The link
 
