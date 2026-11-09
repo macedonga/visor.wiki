@@ -89,7 +89,35 @@ A svc7009 session on an app's link forwards the band's gestures while the band s
 
 The Display does not relay svc52822 from the phone: a buzz sent on the phone's link to the Display answers `0xC001`. The Display's own haptics services are internal to it. To buzz the band, the phone needs its own band link. It takes the band with svc41109 DISCONNECT, buzzes it and gives it back with CONNECT. Meanwhile the Display has no band.
 
-Under a RELAY lease the phone keeps its own band link. The Display's firmware has an `emgrelay_receiver`, which takes band gestures that the phone relays. Together they suggest the phone can hold the band, read its gestures and buzz it, and hand the gestures to the Display. This is not measured yet.
+### The relay: the Display reaches the band through the phone
+
+The band takes one central. While the phone holds it, the Display can still reach it through the phone, as the Meta app does on a RELAY lease (Meta AI 297 `RelayStreamManager`, `EndpointCoordinator`, `RelayedConnection`):
+
+1. The phone opens a relay sub-stream on its link to the Display and one on its link to the band. See [AirShield-frames-and-ciphers](AirShield-frames-and-ciphers#relay-sub-streams).
+2. It sends each side `OPEN_TO_ADVERTISE` when both peers announced AirShield 0x11 or later in their RequestEncryption (field 7), and plain `OPEN` otherwise.
+3. From then on it passes every frame and command of one sub-stream to the other. The Display and the band run their own link setup and session inside, end to end. The phone reads none of it.
+4. When one side sends `LOST`, `REJECTED` or `NO_ROUTE`, the phone sends `LOST` to the other and opens both again, up to five times.
+
+The Meta app joins the band's endpoint to the Display's when it sets the pair up ("establishing direct connection between central and peripheral"). The Display has `persist.vendor.meta.atc.enable_relay=1` and an ATC `RelayManager` that takes such sub-streams, matches the advertised peer with its manifest, and starts its link to the band on them. Its leases then say RELAY, and the phone keeps its own band link: it reads the band's gestures and buzzes it while the Display uses the band too.
+
+Visor does this when the person turns on **Share with the phone** in the band settings. Not measured on the glasses yet.
+
+### The EMG relay receiver
+
+The Display has a second, simpler path: `/system_ext/bin/emgrelay_receiver` (Ghidra). It starts once at boot (`class main`, `oneshot`) and exits unless MobileConfig `hn_demos.enable_emg_receiver` is true. `hn_demos.emg_relay_receiver_always_on` picks its mode:
+
+- Off: it serves svc23466 (`EMG_RELAY_RECEIVER`) on each link. When the phone opens a channel, it answers with an empty message (the connection ack).
+- On: it opens svc23466 on the phone itself, on request from the virtual-EMG service or `debug.emgrelay.stream_request=1`, and sends an empty message (the handshake init).
+
+Either way the phone then sends message type 1, an `OpaqueMessage`, or type 2, an `EmgInferenceEvent`, and the receiver injects them into the Display's virtual-EMG service (`vemg_aidl`, `com.meta.wearable.emg.sim`) as if the band had sent them:
+
+| Message | Fields |
+|---|---|
+| `OpaqueMessage` | 1 `OpaqueData`, 2 stream id (1 custom gestures, 2 trackpad, 3 gestures), 3 timestamp in microseconds |
+| `OpaqueData` | 1 encoding, 2 bytes |
+| `GestureEvent`, in the bytes of stream 3 | 1 seq, 2 timestamp, 3 finger, 4 action, 5 derived action, as the band sends it |
+
+Stream 3 goes to the service's gesture call with finger, action and derived action. Other streams go in whole with their stream id and encoding. Both flags are demo flags, off by default, so Visor uses the relay above.
 
 Reference code: [Band.kt](https://github.com/macedonga/visor/blob/main/core/protocol/src/main/kotlin/com/macedonga/visor/core/protocol/Band.kt), [GlassesSession.kt](https://github.com/macedonga/visor/blob/main/core/session/src/main/kotlin/com/macedonga/visor/core/session/GlassesSession.kt)
 
@@ -99,4 +127,4 @@ Reference code: [Band.kt](https://github.com/macedonga/visor/blob/main/core/prot
 - Whether the band's own firmware update flow works end to end from a phone other than Meta's.
 - The full svc41109 message table and its error codes.
 - When the Display asks for each lease type.
-- Whether the phone's band link and the Display's work together under a RELAY lease, and what `emgrelay_receiver` takes from the phone.
+- Whether the band and the Display bring up their link through a phone that is not Meta's relay, and whether the band then sends gestures on both sessions.

@@ -288,7 +288,7 @@ The firmware tables name 272 more services. Nothing more is known about them.
 | 23463 | `0x5ba7` | `hn_screencast` |
 | 23464 | `0x5ba8` | `hn_screencast_manager` |
 | 23465 | `0x5ba9` | `palmexp_event_notification` |
-| 23466 | `0x5baa` | `emg_relay_receiver` |
+| 23466 | `0x5baa` | `emg_relay_receiver`: band gestures the phone hands the Display, see [Neural-Band](Neural-Band#the-emg-relay-receiver) |
 | 23469 | `0x5bad` | `fall_detection` (new) |
 | 23470 | `0x5bae` | `posture_detection` |
 | 23475 | `0x5bb3` | `wearables_device_package_info` |

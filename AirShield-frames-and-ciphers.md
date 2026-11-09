@@ -11,7 +11,7 @@ Every frame after the handshake starts with one byte. The top two bits give the 
 | 00 | 0x00 to 0x3F | not pinned | No value observed |
 | 11 | 0xC0 to 0xFF | not pinned | No value observed |
 
-The phone sends every DATA frame on stream 0, so the header byte is 0x40. The protocol has relay sub-streams with ids up to 63. The phone does not use them.
+The phone sends its own DATA frames on stream 0, so the header byte is 0x40. The protocol has relay sub-streams with ids up to 63. See [Relay sub-streams](#relay-sub-streams).
 
 ## DATA frame layout
 
@@ -113,7 +113,20 @@ Each direction has its own state. Nothing is shared between the two directions e
 
 The sequence starts at a random value, not at zero. The phone draws its base from four random bytes, read as little endian. The glasses send theirs in EnableEncryption field 4. The counter never resets during a link.
 
-A relay sub-stream copies the keys and starts its sequence at 0. Unconfirmed: whether the glasses use relay sub-streams.
+A relay sub-stream does not use this cipher. See [Relay sub-streams](#relay-sub-streams).
+
+## Relay sub-streams
+
+A relay joins two devices through a third, the phone. The Display's `libairshield-securer` (Ghidra: `StreamSecurer::handleCommands`, `receiveForStream`, `RelayStream`, `CommandFrame`) and the Meta app's `RelayedConnection` show how.
+
+- The relay picks a free id from 1 to 0x1F on each link. A device's own sub-streams take 0x20 to 0x3F.
+- It opens the id with a COMMAND frame: `[0x80 | id][code]`. The device takes that same id or answers with an error.
+- `OPEN` (0): the device starts a link setup on the sub-stream at once, as on a new link. `OPEN_TO_ADVERTISE` (4): it waits and sends an `ADVERTISEMENT` first, which the relay passes on.
+- `LOST` (1), `REJECTED` (2) and `NO_ROUTE` (3) close it. `CONNECT` (5) goes to a device's own relay streams.
+- A command at 0x80 or above has a payload: `[0x80 | id][code][b1][b2][payload]`, where the payload length minus one is `((b1 & 3) << 8) | b2`, up to 1024 bytes. Bit 6 of the code marks a command a device may ignore.
+- Frames on a sub-stream are sent and read as they are. The link the relay shares with each device does not seal them. Type 00 frames carry the inner link setup (`Preamble::receivePlaintext`); which types the inner session uses after it is not checked.
+
+So the two devices run a whole link inside, with its own handshake and keys, and the relay passes the frames without reading them. Visor's [SubstreamRelay.kt](https://github.com/macedonga/visor/blob/main/core/session/src/main/kotlin/com/macedonga/visor/core/session/SubstreamRelay.kt) does this for the Display and the band.
 
 > [!WARNING]
 > The send path takes a lock, so the IV and the sequence move in step. Two writers at once would corrupt every later frame in both directions, with no error.
@@ -181,4 +194,4 @@ Reference code: [Cipher.kt](https://github.com/macedonga/visor/blob/main/core/pr
 - Unknown: whether the glasses send COMMAND codes other than the stream-0 LOST.
 - Unknown: what the glasses do after a MAC failure on their side, and whether they close the link or answer.
 - Unknown: whether the glasses ever send frames with type bits 00 or 11.
-- Unknown: whether the glasses use relay sub-streams.
+- Unknown: whether the band and the Display bring up their inner link through Visor's relay as through Meta's.
