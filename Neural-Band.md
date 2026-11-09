@@ -83,6 +83,30 @@ The band holds a [constellation manifest](Identity-and-trust#the-constellation-m
 > [!WARNING]
 > Install a manifest under a new authority on the band first. The band refuses the Display's manifest when it does not know the authority, with `0xC004`, and does not connect to the Display until it has it.
 
+### The band's streams
+
+A StreamControlReq (RpcRequest field 4) turns the band's streams on and off. From protocol 2 it carries a map in field 36 `{1 message type, 2 on}`, with priority 35 (90, GENERIC_C50) and the use case 37 (`GenericC50`). Before protocol 2 it has one bool a stream, and a bool left out reads false, so one request must name every stream that stays on. The band then sends each stream's samples as svc52822 messages of that type. Names from Meta AI 297 (`EnumC31314GFt`), fields from the Display's `EmgImu` and `StreamControl` protos.
+
+| Type | Stream | Bool before protocol 2 |
+|---|---|---|
+| 13, 60 to 200 | Gestures | 3 `enableGestures` |
+| 15 | `IMU_GYRO` | 6 `enableGyro` |
+| 16 | `IMU_ACCEL` | 5 `enableAcc` |
+| 17 | `IMU_MAG` | 7 `enableMag` |
+| 18 | `IMU_QUAT` | 8 `enableQuat` |
+| 32 | `TOUCH` | 24 |
+| 35, 38 | Steps and activity detection (health data collection) | |
+| 46 | `BAND_ORIENTATION_RESULT` | 29 |
+| 53, 54 | `WRIST_TILT_EVENT`, `WRIST_DOWN_EVENT` | 39, 40 |
+| 55 | `TRACKPAD` | 45 |
+| 56 | `HR` | 47 |
+| 58 | `GRIP_STRENGTH` | 49 |
+| 201 | `THERMAL` | 41 |
+
+The IMU samples are `RawImu*Sample {1 seq, 2 timestamp, 3 channels}`. For the gyroscope, accelerometer and magnetometer, the channels are three little-endian int16. The Meta app scales the gyroscope by 0.0012217305 rad/s and the accelerometer by 0.0023928226 m/s² a step, and leaves the magnetometer unscaled. For the orientation, the channels are four little-endian floats, x, y, z and w. The unit of the timestamp is not checked.
+
+Visor turns the IMU on for the VDK's `band.motion` while the band is shared. Not measured yet.
+
 ### Gestures and the buzz
 
 A svc7009 session on an app's link forwards the band's gestures while the band stays with the Display. See [Device-Access-Toolkit](Device-Access-Toolkit#forwarded-gestures).
