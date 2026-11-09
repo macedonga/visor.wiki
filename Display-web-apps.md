@@ -78,6 +78,14 @@ Each scan opens its own svc55074 channel.
 
 Visor scans on the phone with the page's filters, in hardware where Android has a filter for them, and writes that MobileConfig value for the apps the person allows in **Settings > Web apps**. See [MobileConfig](MobileConfig). Not measured on the glasses yet.
 
+## The VDK over scans
+
+Visor uses the scan channel to give web apps the [VDK](https://github.com/macedonga/visor-kit), since a page cannot reach the phone any other way: its traffic leaves through the IP tunnel to the internet. A scan whose filter has manufacturer data for company `0xFFFF` starting with `VDK1` is a message to Visor, and Visor does not scan for it.
+
+A frame is `VDK1`, a flags byte (1 means more frames of the message follow), a 4-byte big-endian message id, then the bytes. A message is JSON: `{v, origin, session, open}` opens a session on that scan's channel, and `{v, origin, session, rpc}` hands one JSON-RPC message to it. Visor answers on the session's channel with advertisements from `56:44:4B:00:00:01`, named `Visor`, with frames in the manufacturer data for `0xFFFF`. The session ends with its scan.
+
+The browser does not filter advertisements again: it hands the page whatever the phone sends on the scan, with a device id that is an HMAC of the origin and the address. Only origins on the allowlist can scan, so the allowlist is also the gate for the VDK. Visor's [KitWebApps.kt](https://github.com/macedonga/visor/blob/main/app/src/main/kotlin/com/macedonga/visor/outside/KitWebApps.kt) serves it. Not measured on the glasses yet.
+
 ## Open questions
 
 - The answer formats of agent tasks, screenshots, text injection and input focus.
