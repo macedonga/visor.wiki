@@ -87,7 +87,9 @@ The band holds a [constellation manifest](Identity-and-trust#the-constellation-m
 
 A svc7009 session on an app's link forwards the band's gestures while the band stays with the Display. See [Device-Access-Toolkit](Device-Access-Toolkit#forwarded-gestures).
 
-The Display does not relay svc52822 from the phone: a buzz sent on the phone's link to the Display answers `0xC001`. The Display's own haptics services are internal to it. To buzz the band, the phone needs its own band link. It takes the band with svc41109 DISCONNECT, buzzes it and gives it back with CONNECT.
+The Display does not relay svc52822 from the phone: a buzz sent on the phone's link to the Display answers `0xC001`. The Display's own haptics services are internal to it. To buzz the band, the phone needs its own band link. It takes the band with svc41109 DISCONNECT, buzzes it and gives it back with CONNECT. Meanwhile the Display has no band.
+
+Under a RELAY lease the phone keeps its own band link. The Display's firmware has an `emgrelay_receiver`, which takes band gestures that the phone relays. Together they suggest the phone can hold the band, read its gestures and buzz it, and hand the gestures to the Display. This is not measured yet.
 
 Reference code: [Band.kt](https://github.com/macedonga/visor/blob/main/core/protocol/src/main/kotlin/com/macedonga/visor/core/protocol/Band.kt), [GlassesSession.kt](https://github.com/macedonga/visor/blob/main/core/session/src/main/kotlin/com/macedonga/visor/core/session/GlassesSession.kt)
 
@@ -97,3 +99,4 @@ Reference code: [Band.kt](https://github.com/macedonga/visor/blob/main/core/prot
 - Whether the band's own firmware update flow works end to end from a phone other than Meta's.
 - The full svc41109 message table and its error codes.
 - When the Display asks for each lease type.
+- Whether the phone's band link and the Display's work together under a RELAY lease, and what `emgrelay_receiver` takes from the phone.

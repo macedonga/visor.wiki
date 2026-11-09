@@ -1,4 +1,4 @@
-This page collects what is not known about the protocol. The first section lists the gaps that matter most. The rest copies the open questions of every page, 188 in all.
+This page collects what is not known about the protocol. The first section lists the gaps that matter most. The rest copies the open questions of every page, 189 in all.
 
 > [!NOTE]
 > Each page keeps its own list at its end. This page is rebuilt from those lists, so edit the page, not this one.
@@ -298,6 +298,7 @@ This page collects what is not known about the protocol. The first section lists
 - Whether the band's own firmware update flow works end to end from a phone other than Meta's.
 - The full svc41109 message table and its error codes.
 - When the Display asks for each lease type.
+- Whether the phone's band link and the Display's work together under a RELAY lease, and what `emgrelay_receiver` takes from the phone.
 
 ## Apps
 
